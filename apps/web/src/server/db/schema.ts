@@ -6,6 +6,7 @@ import { relations, sql } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { primaryKey } from "drizzle-orm/pg-core";
 import {
+  boolean,
   date,
   index,
   integer,
@@ -289,3 +290,132 @@ export const exerciseViews = pgTable(
 export type Muscle = typeof muscles.$inferSelect;
 export type Exercise = typeof exercises.$inferSelect;
 export type Equipment = typeof equipment.$inferSelect;
+
+/* ------------------------------------------------------------------ */
+/* Phase 3 — AI coaches                                                */
+/* ------------------------------------------------------------------ */
+
+export const coachMessageRole = pgEnum("coach_message_role", ["user", "assistant"]);
+/** Where an assistant message came from. "demo" is never a live model. */
+export const coachMessageSource = pgEnum("coach_message_source", ["user", "demo", "live", "safety", "routing"]);
+export const aiUsageStatus = pgEnum("ai_usage_status", ["ok", "error"]);
+
+export type RetrievalConfig = { maxExercises: number; maxMuscles: number; maxNotes: number };
+
+/** One row per coach. The slug is the muscle category, so there can only be five. */
+export const coaches = pgTable("coaches", {
+  slug: text("slug")
+    .primaryKey()
+    .references(() => muscleCategories.slug, { onDelete: "restrict" }),
+  name: text("name").notNull(),
+  tagline: text("tagline").notNull(),
+  description: text("description").notNull(),
+  specialties: jsonb("specialties").$type<string[]>().notNull().default(sql`'[]'::jsonb`),
+  enabled: boolean("enabled").notNull().default(true),
+  systemPrompt: text("system_prompt").notNull(),
+  responseRules: text("response_rules").notNull(),
+  retrieval: jsonb("retrieval").$type<RetrievalConfig>().notNull(),
+  /** "demo" or the id of a live provider. Live also needs the master switch and a server key. */
+  provider: text("provider").notNull().default("demo"),
+  model: text("model").notNull(),
+  defaultAvatar: text("default_avatar").notNull(),
+  updatedAt,
+});
+
+/** Knowledge notes a coach can draw on. coachSlug null = shared by all five. */
+export const coachKnowledge = pgTable(
+  "coach_knowledge",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    key: text("key"),
+    coachSlug: text("coach_slug").references(() => coaches.slug, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    keywords: jsonb("keywords").$type<string[]>().notNull().default(sql`'[]'::jsonb`),
+    content: text("content").notNull(),
+    enabled: boolean("enabled").notNull().default(true),
+    createdAt,
+    updatedAt,
+  },
+  (t) => [uniqueIndex("coach_knowledge_key_unique").on(t.key), index("coach_knowledge_coach_idx").on(t.coachSlug)],
+);
+
+export const coachAvatarChoices = pgTable(
+  "coach_avatar_choices",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    coachSlug: text("coach_slug")
+      .notNull()
+      .references(() => coaches.slug, { onDelete: "cascade" }),
+    avatar: text("avatar").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.coachSlug] })],
+);
+
+/** A conversation belongs to one user and one coach; histories never mix. */
+export const coachConversations = pgTable(
+  "coach_conversations",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    coachSlug: text("coach_slug")
+      .notNull()
+      .references(() => coaches.slug, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    createdAt,
+    updatedAt,
+  },
+  (t) => [index("coach_conversations_user_coach_idx").on(t.userId, t.coachSlug, t.updatedAt)],
+);
+
+export type CoachMessageMeta = {
+  redirectTo?: string;
+  notice?: string;
+  exercises?: { slug: string; name: string }[];
+  muscles?: { slug: string; name: string }[];
+};
+
+export const coachMessages = pgTable(
+  "coach_messages",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    conversationId: uuid("conversation_id")
+      .notNull()
+      .references(() => coachConversations.id, { onDelete: "cascade" }),
+    role: coachMessageRole("role").notNull(),
+    source: coachMessageSource("source").notNull(),
+    content: text("content").notNull(),
+    meta: jsonb("meta").$type<CoachMessageMeta>().notNull().default(sql`'{}'::jsonb`),
+    createdAt,
+  },
+  (t) => [index("coach_messages_conversation_idx").on(t.conversationId, t.createdAt)],
+);
+
+/** One row per coach reply: tokens, estimated cost and any provider error. */
+export const aiUsage = pgTable(
+  "ai_usage",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
+    coachSlug: text("coach_slug").notNull(),
+    provider: text("provider").notNull(),
+    model: text("model").notNull(),
+    inputTokens: integer("input_tokens").notNull().default(0),
+    outputTokens: integer("output_tokens").notNull().default(0),
+    /** Estimated cost in millionths of a US dollar. Always 0 for demo replies. */
+    costMicroUsd: integer("cost_micro_usd").notNull().default(0),
+    status: aiUsageStatus("status").notNull().default("ok"),
+    errorCode: text("error_code"),
+    errorMessage: text("error_message"),
+    latencyMs: integer("latency_ms").notNull().default(0),
+    createdAt,
+  },
+  (t) => [index("ai_usage_created_idx").on(t.createdAt), index("ai_usage_user_created_idx").on(t.userId, t.createdAt)],
+);
+
+export type Coach = typeof coaches.$inferSelect;
+export type CoachKnowledge = typeof coachKnowledge.$inferSelect;
+export type CoachMessage = typeof coachMessages.$inferSelect;

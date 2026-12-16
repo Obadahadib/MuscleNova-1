@@ -54,6 +54,20 @@ Rules that matter:
 - `src/server/library/admin.ts` — writing: exercises, muscle text, equipment. Administrator only, validated with Zod.
 - `src/server/library/seed/` — starter content, added only where missing.
 
+## AI coach module (Phase 3)
+
+Everything is in `src/server/ai/`. A question passes through these steps in order:
+
+1. `service.ts` — checks the coach is on, the burst and daily limits, and that the conversation belongs to the member.
+2. `safety.ts` — pain, injury and drug questions get a fixed referral reply. No model is involved.
+3. `routing.ts` — works out which of the five categories the question is about; another coach's topic gets a hand-over reply.
+4. `retrieval.ts` — collects muscles, exercises and knowledge notes, from this coach's category only, within the coach's limits.
+5. `config.ts` — decides demo or live. Live needs a server key, the master switch, a live provider on the coach, and budget remaining.
+6. `providers/` — `demo.ts` assembles a reply from the retrieved content with fixed rules (it is not a model); `anthropic.ts` calls Claude. Both implement the `CoachProvider` interface in `types.ts`, so adding a provider is one file plus one line in `index.ts` and `catalog.ts`.
+7. `service.ts` — stores the reply with its source and writes an `ai_usage` row. A provider error is logged and the member gets a labelled demo reply.
+
+`prompt.ts` builds the model input: a stable system prompt per coach (cacheable), with profile and library content sent alongside the question. `admin.ts` holds the administrator controls. Activation steps are in [../ai-activation](../ai-activation/README.md).
+
 ## Adding a feature (pattern for later phases)
 
 1. Add tables to `src/server/db/schema.ts`, run `npm run db:generate`.

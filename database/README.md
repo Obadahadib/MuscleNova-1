@@ -27,9 +27,22 @@ PostgreSQL. The schema is defined in TypeScript at `apps/web/src/server/db/schem
 | `exercise_favorites` | Each user's saved exercises |
 | `exercise_views` | Each user's most recent view of an exercise |
 
+## Tables (Phase 3)
+
+| Table | Purpose |
+|---|---|
+| `coaches` | One row per coach. The key is the muscle category, so there can only be five. Holds instructions, response rules, retrieval limits, provider, model and the on/off switch |
+| `coach_knowledge` | Knowledge notes with keywords; a note belongs to one coach or to all |
+| `coach_avatar_choices` | Each member's chosen avatar per coach |
+| `coach_conversations` | A conversation between one member and one coach |
+| `coach_messages` | Messages, each marked with its source: user, demo, live, safety or routing |
+| `ai_usage` | One row per coach reply: provider, model, tokens, estimated cost, errors |
+
+AI settings (master switch, budget, limits, safety rules) are stored in `system_settings` under keys starting with `ai.`. No API key is ever stored in the database.
+
 ## Starter content
 
-The muscles, equipment and exercises live in `apps/web/src/server/library/seed/`. A new embedded database loads them automatically. `npm run db:seed` adds anything missing and never overwrites or deletes; note that it re-adds starter exercises you deleted in the admin area.
+The muscles, equipment and exercises live in `apps/web/src/server/library/seed/`; the five coach configurations and their knowledge notes live in `apps/web/src/server/ai/seed.ts`. A new embedded database loads them automatically. `npm run db:seed` adds anything missing and never overwrites or deletes; note that it re-adds starter exercises you deleted in the admin area.
 
 ## Changing the schema
 

@@ -8,6 +8,10 @@ import { getProfile } from "@/server/auth/service";
 import { requireUser } from "@/server/auth/session";
 import { ExerciseCard, ExerciseGrid } from "@/components/library/exercise-card";
 import { recentlyViewed, recommendedExercises } from "@/server/library/service";
+import Link from "next/link";
+import { CoachAvatar } from "@/components/coaches/avatar";
+import { ModeBadge } from "@/components/coaches/mode-badge";
+import { listCoaches } from "@/server/ai/service";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
@@ -21,7 +25,7 @@ const goalLabels: Record<string, string> = {
 
 export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ welcome?: string; verification?: string }> }) {
   const user = await requireUser();
-  const [profile, sp, recommended, recent] = await Promise.all([getProfile(user.id), searchParams, recommendedExercises(user.id), recentlyViewed(user.id, 3)]);
+  const [profile, sp, recommended, recent, coaches] = await Promise.all([getProfile(user.id), searchParams, recommendedExercises(user.id), recentlyViewed(user.id, 3), listCoaches(user.id)]);
 
   const checks = [
     { label: "Date of birth", done: Boolean(profile?.dateOfBirth) },
@@ -101,6 +105,28 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
             ))}
           </dl>
         </Card>
+
+        <section className="md:col-span-2" aria-labelledby="coaches">
+          <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
+            <h2 id="coaches" className="text-lg font-bold text-navy">
+              Your coaches
+            </h2>
+            <ButtonLink href="/app/coaches" variant="ghost" size="sm">
+              See all five
+            </ButtonLink>
+          </div>
+          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+            {coaches.map((c) => (
+              <li key={c.slug}>
+                <Link href={`/app/coaches/${c.slug}`} className="flex h-full flex-col items-center gap-2 rounded-2xl border border-line bg-surface p-4 text-center shadow-card hover:border-electric">
+                  <CoachAvatar avatar={c.avatar} size={56} />
+                  <span className="text-sm font-bold text-navy">{c.name}</span>
+                  <ModeBadge enabled={c.enabled} mode={c.mode.mode} />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
 
         <section className="md:col-span-2" aria-labelledby="recommended">
           <div className="mb-3 flex flex-wrap items-end justify-between gap-2">

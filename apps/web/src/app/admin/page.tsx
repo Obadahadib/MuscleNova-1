@@ -4,6 +4,8 @@ import { getOverview } from "@/server/admin/service";
 import { requireAdmin } from "@/server/auth/session";
 import { getSettings } from "@/server/settings";
 import { libraryStats } from "@/server/library/admin";
+import { aiOverview, listCoachesForAdmin } from "@/server/ai/admin";
+import { decideMode } from "@/server/ai/config";
 
 function Stat({ label, value, hint }: { label: string; value: number | string; hint?: string }) {
   return (
@@ -17,13 +19,14 @@ function Stat({ label, value, hint }: { label: string; value: number | string; h
 
 export default async function AdminOverviewPage() {
   const admin = await requireAdmin();
-  const [o, settings, lib] = await Promise.all([getOverview(admin), getSettings(), libraryStats(admin)]);
+  const [o, settings, lib, ai, coaches] = await Promise.all([getOverview(admin), getSettings(), libraryStats(admin), aiOverview(admin), listCoachesForAdmin(admin)]);
+  const liveCoaches = coaches.filter((c) => c.enabled && decideMode(c, ai.settings, ai.spendUsd * 1_000_000).mode === "live").length;
   const engine = /^postgres(ql)?:\/\//.test(process.env.DATABASE_URL ?? "") ? "PostgreSQL server" : "Embedded PostgreSQL (local file)";
   const status: [string, React.ReactNode][] = [
     ["Database", <Badge key="d" tone="success">{engine}</Badge>],
     ["Registration", settings.registrationOpen ? <Badge key="r" tone="success">Open</Badge> : <Badge key="r" tone="warn">Closed</Badge>],
     ["Email delivery", <Badge key="e">Local outbox, no provider connected</Badge>],
-    ["AI coaches", <Badge key="a">Not built yet (Phase 3)</Badge>],
+    ["AI coaches", liveCoaches > 0 ? <Badge key="a" tone="warn">Live AI on for {liveCoaches}</Badge> : <Badge key="a" tone="info">Demo mode, no provider called</Badge>],
     ["Payments", <Badge key="p">Disabled</Badge>],
   ];
   return (
@@ -37,6 +40,7 @@ export default async function AdminOverviewPage() {
         <Stat label="Exercises" value={lib.exercises} hint={`${lib.drafts} in draft`} />
         <Stat label="Muscles" value={lib.muscles} hint="In five fixed categories" />
         <Stat label="Equipment types" value={lib.equipment} />
+        <Stat label="Coach replies" value={ai.repliesThisWeek} hint={`Last 7 days · ${ai.conversations} conversations in total`} />
         <Stat label="Scientific articles" value="0" hint="Research library not built yet" />
       </div>
 

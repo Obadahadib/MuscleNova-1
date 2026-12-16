@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ExerciseCard, ExerciseGrid } from "@/components/library/exercise-card";
+import { ButtonLink } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
 import { Badge, EmptyState } from "@/components/ui/feedback";
 import { requireUser } from "@/server/auth/session";
@@ -116,10 +117,12 @@ export default async function MusclePage({ params }: Props) {
             </Card>
           ) : null}
           <Card>
-            <CardTitle>Coach and research</CardTitle>
-            <p className="mt-2 text-sm text-navy-soft">
-              The {muscle.category.name} Coach and related scientific articles will be linked here once those parts of MuscleNova are built. They are not available yet.
-            </p>
+            <CardTitle>Ask the {muscle.category.name} Coach</CardTitle>
+            <p className="mt-2 text-sm text-navy-soft">Questions about training this muscle go to the {muscle.category.name} Coach.</p>
+            <ButtonLink href={`/app/coaches/${muscle.category.slug}`} variant="secondary" size="sm" className="mt-3">
+              Open the {muscle.category.name} Coach
+            </ButtonLink>
+            <p className="mt-3 text-xs text-navy-soft">Related scientific articles will be linked here once the research library is built. It is not available yet.</p>
           </Card>
         </div>
       </div>

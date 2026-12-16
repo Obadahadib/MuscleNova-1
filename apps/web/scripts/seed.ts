@@ -1,6 +1,6 @@
 /**
  * Adds any missing starter content (muscle categories, muscles, equipment,
- * exercises). It never overwrites or deletes existing rows.
+ * exercises, coaches and their knowledge notes). It never overwrites or deletes existing rows.
  *
  *   npm run db:seed
  *
@@ -9,11 +9,14 @@
  * admin area are added back by this command.
  */
 import { getDb } from "../src/server/db/client";
+import { seedCoaches } from "../src/server/ai/seed";
 import { seedLibrary } from "../src/server/library/seed";
 
 async function main() {
-  const added = await seedLibrary(await getDb());
-  console.log(`Seed complete: ${added.muscles} muscles and ${added.exercises} exercises added.`);
+  const db = await getDb();
+  const added = await seedLibrary(db);
+  const ai = await seedCoaches(db);
+  console.log(`Seed complete: ${added.muscles} muscles, ${added.exercises} exercises, ${ai.coaches} coaches and ${ai.notes} knowledge notes added.`);
   process.exit(0);
 }
 
