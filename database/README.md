@@ -56,9 +56,20 @@ Every member-owned table is removed with the account.
 
 AI settings (master switch, budget, limits, safety rules) are stored in `system_settings` under keys starting with `ai.`. No API key is ever stored in the database.
 
+## Tables (Phase 5)
+
+| Table | Purpose |
+|---|---|
+| `research_articles` | One study or article: bibliographic details, DOI and links, research type, topics, muscle groups, tags, summary, findings, limitations, implications, draft/published status, review status |
+| `research_references` | Extra references listed on an article |
+| `research_article_exercises` | Links between articles and exercises |
+| `research_bookmarks` | A member's saved articles (private) |
+| `supplements` | Supplement guide entries |
+| `supplement_articles` | Links between a supplement entry and the research it rests on |
+
 ## Starter content
 
-The muscles, equipment and exercises live in `apps/web/src/server/library/seed/`; the five coach configurations and their knowledge notes live in `apps/web/src/server/ai/seed.ts`; the USDA foods and the recipes live in `apps/web/src/server/nutrition/seed/`. A new embedded database loads them automatically. `npm run db:seed` adds anything missing and never overwrites or deletes; note that it re-adds starter exercises you deleted in the admin area.
+The muscles, equipment and exercises live in `apps/web/src/server/library/seed/`; the five coach configurations and their knowledge notes live in `apps/web/src/server/ai/seed.ts`; the USDA foods and the recipes live in `apps/web/src/server/nutrition/seed/`; the research articles and supplement entries live in `apps/web/src/server/research/seed/`. Each study's bibliographic record in `bibliography.json` was taken from Crossref and PubMed; to add a study to the seed, add its record there from those sources and never type one from memory (or add it in Admin → Research, which requires a DOI or source link). A new embedded database loads them automatically. `npm run db:seed` adds anything missing and never overwrites or deletes; note that it re-adds starter exercises you deleted in the admin area.
 
 ## Changing the schema
 

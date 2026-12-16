@@ -1,6 +1,6 @@
 /**
  * Adds any missing starter content (muscle categories, muscles, equipment,
- * exercises, coaches and their knowledge notes). It never overwrites or deletes existing rows.
+ * exercises, coaches and their knowledge notes, foods, recipes, research articles, supplements). It never overwrites or deletes existing rows.
  *
  *   npm run db:seed
  *
@@ -12,13 +12,15 @@ import { getDb } from "../src/server/db/client";
 import { seedCoaches } from "../src/server/ai/seed";
 import { seedLibrary } from "../src/server/library/seed";
 import { seedNutrition } from "../src/server/nutrition/seed";
+import { seedResearch } from "../src/server/research/seed";
 
 async function main() {
   const db = await getDb();
   const added = await seedLibrary(db);
   const ai = await seedCoaches(db);
   const food = await seedNutrition(db);
-  console.log(`Seed complete: ${added.muscles} muscles, ${added.exercises} exercises, ${ai.coaches} coaches, ${ai.notes} knowledge notes, ${food.foods} foods and ${food.recipes} recipes added.`);
+  const research = await seedResearch(db);
+  console.log(`Seed complete: ${added.muscles} muscles, ${added.exercises} exercises, ${ai.coaches} coaches, ${ai.notes} knowledge notes, ${food.foods} foods, ${food.recipes} recipes, ${research.articles} research articles and ${research.supplements} supplements added.`);
   process.exit(0);
 }
 

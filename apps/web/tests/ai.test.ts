@@ -217,9 +217,10 @@ describe("demo mode", () => {
     expect(calves.reply.content).toContain("soleus");
   });
 
-  it("does not invent research and says the library is not built", async () => {
+  it("does not invent research when the library has no articles", async () => {
     const { reply } = await ask(ada, "arms", "Is there any research I can read?");
-    expect(reply.content).toContain("has not been built yet");
+    expect(reply.content).toContain("no published articles");
+    expect(reply.meta.articles).toBeUndefined();
   });
 
   it("admits when it has no prepared answer", async () => {

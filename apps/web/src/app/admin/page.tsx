@@ -1,3 +1,4 @@
+import { researchOverview } from "@/server/research/admin";
 import { Card, CardTitle, PageHeader } from "@/components/ui/card";
 import { Badge, EmptyState } from "@/components/ui/feedback";
 import { getOverview } from "@/server/admin/service";
@@ -19,7 +20,7 @@ function Stat({ label, value, hint }: { label: string; value: number | string; h
 
 export default async function AdminOverviewPage() {
   const admin = await requireAdmin();
-  const [o, settings, lib, ai, coaches] = await Promise.all([getOverview(admin), getSettings(), libraryStats(admin), aiOverview(admin), listCoachesForAdmin(admin)]);
+  const [o, settings, lib, ai, coaches, research] = await Promise.all([getOverview(admin), getSettings(), libraryStats(admin), aiOverview(admin), listCoachesForAdmin(admin), researchOverview(admin)]);
   const liveCoaches = coaches.filter((c) => c.enabled && decideMode(c, ai.settings, ai.spendUsd * 1_000_000).mode === "live").length;
   const engine = /^postgres(ql)?:\/\//.test(process.env.DATABASE_URL ?? "") ? "PostgreSQL server" : "Embedded PostgreSQL (local file)";
   const status: [string, React.ReactNode][] = [
@@ -41,7 +42,7 @@ export default async function AdminOverviewPage() {
         <Stat label="Muscles" value={lib.muscles} hint="In five fixed categories" />
         <Stat label="Equipment types" value={lib.equipment} />
         <Stat label="Coach replies" value={ai.repliesThisWeek} hint={`Last 7 days · ${ai.conversations} conversations in total`} />
-        <Stat label="Scientific articles" value="0" hint="Research library not built yet" />
+        <Stat label="Research articles" value={research.published} hint={`${research.drafts} in draft · ${research.reviewed} expert-reviewed`} />
       </div>
 
       <div className="mt-5 grid gap-5 lg:grid-cols-2">

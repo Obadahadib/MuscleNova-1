@@ -41,6 +41,7 @@ const tabs = [
   { href: "/app/nutrition/recipes", label: "Recipes" },
   { href: "/app/nutrition/meal-plans", label: "Meal plans" },
   { href: "/app/nutrition/profile", label: "Targets" },
+  { href: "/app/supplements", label: "Supplements" },
 ];
 
 export function NutritionTabs({ current }: { current: string }) {

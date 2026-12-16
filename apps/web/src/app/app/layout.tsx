@@ -12,6 +12,7 @@ export default async function UserAreaLayout({ children }: { children: React.Rea
     { href: "/app/coaches", label: "Coaches", icon: "chat" },
     { href: "/app/exercises", label: "Exercises", icon: "dumbbell" },
     { href: "/app/muscles", label: "Anatomy", icon: "body" },
+    { href: "/app/research", label: "Research", icon: "book" },
     { href: "/app/search", label: "Search", icon: "search" },
     { href: "/app/profile", label: "Profile", icon: "user" },
     { href: "/app/settings", label: "Settings", icon: "settings" },

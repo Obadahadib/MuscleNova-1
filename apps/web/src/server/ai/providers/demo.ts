@@ -48,12 +48,28 @@ export const demoProvider: CoachProvider = {
     const allowed = level === "beginner" ? ["beginner"] : level === "intermediate" ? ["beginner", "intermediate"] : ["beginner", "intermediate", "advanced"];
     const wantsList = has(text, ["recommend", "recommendation", "recommendations", "suggest", "best", "exercises", "which exercise", "what exercise", "what should", "routine", "workout", "program", "programme", "plan"]);
 
+    const wantsResearch = has(text, ["research", "study", "studies", "article", "articles", "evidence", "science", "scientific", "paper", "papers"]);
+
     if (named.length >= 2) {
       body = compare(named.slice(0, 4));
       meta.exercises = named.slice(0, 4).map((e) => ({ slug: e.slug, name: e.name }));
     } else if (named.length === 1) {
       body = technique(named[0]);
       meta.exercises = [{ slug: named[0].slug, name: named[0].name }];
+    } else if (wantsResearch) {
+      const picks = knowledge.articles.length ? knowledge.articles : knowledge.areaArticles;
+      if (picks.length === 0) {
+        body = "MuscleNova's research library has no published articles on that at the moment, and I won't make up studies or references. You can browse everything that is available on the Research page.";
+      } else {
+        body = [
+          knowledge.articles.length ? `These articles in MuscleNova's research library match your question:` : `I couldn't match your question to a specific article, so here are some from MuscleNova's research library that are relevant to ${area} training:`,
+          ...picks.map((a) => `**${a.title}**
+${a.journal}${a.year ? `, ${a.year}` : ""}
+${a.summary}`),
+          `Open an article below for its key findings, limitations and a link to the original publication. The summaries are MuscleNova's own, written from the published abstracts, and have not been expert-reviewed. I only point to studies that are in the library.`,
+        ].join("\n\n");
+        meta.articles = picks.map((a) => ({ slug: a.slug, title: a.title }));
+      }
     } else if (knowledge.notes.length > 0 && !(wantsList && knowledge.muscles.length > 0)) {
       body = knowledge.notes.map((n) => `**${n.title}**\n${n.content}`).join("\n\n");
       if (knowledge.relatedExercises.length) meta.exercises = knowledge.relatedExercises.map((e) => ({ slug: e.slug, name: e.name }));
@@ -85,8 +101,6 @@ export const demoProvider: CoachProvider = {
         .filter(Boolean)
         .join("\n\n");
       meta.muscles = knowledge.muscles.slice(0, 3).map((x) => ({ slug: x.slug, name: x.name }));
-    } else if (has(text, ["research", "study", "studies", "article", "articles", "evidence", "science", "paper", "papers"])) {
-      body = "MuscleNova's research library has not been built yet, so I have no articles to point you to, and I won't make up studies or references. What I can share now is the anatomy and exercise guidance in the library.";
     } else if (has(text, ["hi", "hello", "hey", "help", "who are you", "what can you do"]) || text.trim().length < 4) {
       body = `Hi ${member.firstName}, I'm the ${coach.name}. ${coach.description}\n\nAsk me about ${coach.specialties.slice(0, 4).join(", ").toLowerCase()}, or anything else about training your ${area}.`;
     } else {
@@ -96,6 +110,8 @@ export const demoProvider: CoachProvider = {
         list([`The anatomy of a specific ${area} muscle`, `How to perform a named ${area} exercise`, `Exercise recommendations for your level`, `Comparing two ${area} exercises`, `Progressive overload, hypertrophy, recovery and programming basics`]),
       ].join("\n\n");
     }
+    // Any other answer still points to matching research, as links only.
+    if (!meta.articles && knowledge.articles.length > 0) meta.articles = knowledge.articles.slice(0, 2).map((a) => ({ slug: a.slug, title: a.title }));
     return { text: body, model: "predefined", inputTokens: 0, outputTokens: 0, meta };
   },
 };

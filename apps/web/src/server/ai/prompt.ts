@@ -35,6 +35,9 @@ export function buildContext(member: MemberContext, knowledge: Knowledge, questi
   }
   if (knowledge.categoryExercises.length) lines.push(`Other exercises in the library for this area: ${knowledge.categoryExercises.map((e) => `${e.name} (${e.difficulty}, targets ${e.primaryMuscle})`).join("; ")}.`);
   for (const n of knowledge.notes) lines.push(`Note — ${n.title}: ${n.content}`);
+  for (const a of knowledge.articles) {
+    lines.push(`Research article in the MuscleNova library (the only studies you may mention): "${a.title}" (${a.journal}${a.year ? `, ${a.year}` : ""}; ${a.researchType.replace(/_/g, " ")}). Summary: ${a.summary} Key findings: ${a.keyFindings.join(" ")}`);
+  }
   lines.push("</musclenova_library>", "", "<question>", question, "</question>");
   return lines.join("\n");
 }

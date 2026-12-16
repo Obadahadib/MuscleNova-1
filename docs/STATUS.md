@@ -1,10 +1,10 @@
 # MuscleNova status report
 
-Last updated: 16 December 2026 — end of Phase 4 (training and nutrition).
+Last updated: 16 December 2026 — end of Phase 5 (science and anatomy).
 
 ## A. Implemented and tested
 
-Covered by automated tests (`npm test`, 128 tests) and checked by hand in a browser on desktop and phone widths.
+Covered by automated tests (`npm test`, 157 tests) and checked by hand in a browser on desktop and phone widths, except where section E says otherwise.
 
 ### Phase 1 — Foundation
 
@@ -67,9 +67,20 @@ None of this uses an AI model. Plans, targets and meal plans are produced by fix
 - **Privacy.** All training, measurement and nutrition records are private to the member and included in "Download my data". Settings has separate controls to delete all training records or all nutrition records.
 - **Admin → Nutrition.** Add, edit and delete shared foods; create, edit, publish, unpublish and delete recipes and their ingredients. Changes are written to the audit trail.
 
+### Phase 5 — Science and anatomy
+
+- **Research library.** 24 published studies, each with title, authors, journal, year, research type, MuscleNova's own summary, key findings, limitations, practical implications, a DOI link, a PubMed link, a free full-text link where one exists, a citation, related studies, related exercises, the relevant muscle groups and the matching coaches. Search by words; filter by topic (13 topics), muscle group and research type; browse topics with counts.
+- **Where the studies came from.** The bibliographic details (title, authors, journal, year, DOI, PubMed number) were taken mechanically from the publishers' Crossref records and from PubMed on 16 December 2026 and are stored in `bibliography.json`; nothing in them was typed from memory. The seed refuses to load an article whose DOI has no such record. The set is 11 meta-analyses, 3 systematic reviews, 2 randomized trials, 4 narrative reviews and 4 position stands.
+- **Evidence labelling.** Every article shows its research type with a plain explanation of how much weight that type of evidence carries, and a "Summary not expert-reviewed" badge. No abstract or paper text is copied; the pages link to the original publication.
+- **Bookmarks.** Members can save and remove articles and list their bookmarks. Bookmarks are private and included in "Download my data".
+- **Supplement guide** (under Nutrition). Creatine, protein powders, caffeine, beta-alanine and BCAAs: what each is, what the evidence says, potential benefits, limitations, possible risks and the research in the library it is based on, with an evidence rating. It states that no supplement is necessary, gives no doses and is marked as not medical advice.
+- **3D anatomy explorer** (Anatomy page). A real three-dimensional model drawn with three.js: rotate, zoom, pan, front and back views, reset, hover to see a muscle's name, click or tap to select and highlight it. The panel beside it shows the muscle's group, location, function, subdivisions, training notes, recommended exercises, related research, and links to the full muscle guide and the matching coach. Muscles can also be chosen from a list (five groups, then the muscle), which is the keyboard, screen-reader and no-WebGL route; choosing a group tints it and turns the model to face it. 29 muscle regions are drawn; 8 deep muscles are in the list with a note saying why they are not drawn. Checked at desktop and phone widths.
+- **Connections.** Muscle pages and exercise pages list related research; the global search includes research articles; in demo mode a coach asked about research lists matching library articles (and says so plainly when there are none) and never cites anything outside the library.
+- **Admin → Research.** Create, edit, save as draft, publish, unpublish and delete articles; manage references, DOI and source links, topics, tags, muscle groups and related exercises; mark an article as expert-reviewed; edit and hide supplement entries. An article cannot be saved without a DOI or source link (unless it is an in-house educational article), links must be https, and duplicate DOIs are refused. All changes go to the audit trail.
+
 ## B. Demo-mode features
 
-- **AI coaches.** All five run in demo mode. Replies are assembled by fixed rules from the MuscleNova library and the knowledge notes; **no AI model is involved**. Every reply is labelled "Demo response" and each coach page says so at the top. In this mode a coach can explain a muscle, give the technique for an exercise, compare exercises, recommend exercises and explain the topics covered by its notes. It cannot reason about a question the library does not cover, and it says so.
+- **AI coaches.** All five run in demo mode. Replies are assembled by fixed rules from the MuscleNova library and the knowledge notes; **no AI model is involved**. Every reply is labelled "Demo response" and each coach page says so at the top. In this mode a coach can explain a muscle, give the technique for an exercise, compare exercises, recommend exercises and explain the topics covered by its notes. It can also list research-library articles that match a question. It cannot reason about a question the library does not cover, and it says so.
 
 - **Email.** No email provider is connected. Messages are stored in the database and shown in Admin → Mail. Nothing is actually delivered.
 
@@ -83,24 +94,31 @@ None of this uses an AI model. Plans, targets and meal plans are produced by fix
 | Item | State |
 |---|---|
 | Exercise images and video | None. No demonstration media is shown, because no properly licensed media has been sourced. Media upload in the admin area is not built. |
-| Links from muscles and exercises to scientific articles | Waits for the research library (Phase 5) |
-| Coaches recommending research articles | Waits for the research library (Phase 5). Asked about research, a coach says the library is not built and invents nothing |
 | Progress photos | Not built. The Progress page says so. Private file storage is needed first |
-| Supplements section | Not built. It needs the research library (Phase 5) so that claims can be tied to sources |
+| Anatomically accurate 3D model | Not sourced. The explorer uses MuscleNova's own simplified figure (see E). A licensed model can replace it without changing the pages |
+| Featured images for articles | Not built. No licensed images have been sourced, and there is no file upload yet |
+| Expert-written articles and expert review | None exist. The article type and the review flag are ready for when a qualified person writes or reviews content |
+| Adding a new supplement entry from the dashboard | Not built. The five entries can be edited and hidden; new ones are added in the seed file |
 | Coaches using a member's plans, logs or diary | Not built. Coaches point to the Workouts page but do not read training or nutrition records |
 | Barcode scanning and branded food products | Not built. Members can add their own foods by hand |
 | Saved shopping-list ticks, printing or export of plans | Not built |
 | Streaming of live answers | Not built. A live answer appears when complete |
 | A second AI provider | Not built. The structure allows one to be added as a single file |
-| Phase 5 | Research library and CMS, interactive 3D anatomy |
 | Phase 6 | Trainer profile, clients, messaging, appointments (payments prepared, disabled) |
 | Phase 7 | Achievements, levels, notifications |
 | Phase 8 | Full test pass, security review, final delivery report |
 
-The mobile app (`apps/mobile`) and the `ai/` and `anatomy/` folders are placeholders.
+The mobile app (`apps/mobile`) and the `ai/` folder are placeholders. The `anatomy/` folder documents the 3D model and where a licensed one would go.
 
 ## E. Known limitations
 
+- **Research summaries are not expert-reviewed.** The summaries, key findings, limitations and practical implications were drafted with AI assistance from the published abstracts only, not from the full papers. Every article page says so. A qualified person should review them before public launch; the admin area can then mark each one as reviewed.
+- **The library is a starter set.** 24 studies cannot represent a field. Chest and shoulders have no study of their own, so those muscle pages show general muscle-growth research and say so. There is no single observational study and no expert article yet. Article details were fetched once and do not update themselves (corrections or retractions would not appear).
+- **Supplement entries** rest only on the studies in the library and were also drafted with AI assistance, without review by a dietitian or doctor.
+- **The 3D model is a simplified figure, not an anatomical model.** It is an original mannequin built from basic shapes in code. Muscle shapes, sizes and positions are approximate, deep muscles are not drawn, and it should not be used to learn exact anatomy. The page says this next to the model.
+- **3D checks.** Checked by hand in one desktop browser engine at desktop and phone widths with mouse input. Real touch gestures (pinch, two-finger pan), other browsers and low-powered phones were not tested. Without WebGL the page shows a message and the list still works; that path was not exercised in a browser.
+- **Admin → Research was not checked in a browser.** Its rules are covered by automated tests and the pages compile in the production build, but nobody has clicked through them yet.
+- **Research search** matches words in titles, summaries, authors, journals and tags. It does not understand synonyms.
 - **The workout generator is a rule set, not a coach.** It picks from 43 exercises using slot templates per split. It does not adapt week to week from logged results, and it does not interpret the free-text limitations note; it only shows a reminder. The rules were written with AI assistance from widely used programming conventions and have not been reviewed by a qualified coach.
 - **Nutrition figures are estimates.** Energy equations can be off by several hundred calories for an individual. The protein, fat, fibre and water rules are common general guidelines, not individual advice, and carry no citations yet.
 - **Food data.** Values are per 100 g and the default portion is 100 g for USDA foods, because the source list has no household servings. A nutrient the source does not report is shown as "not reported" and counted as zero. Cooked pasta and quinoa are not in the list yet (the free USDA key hit its hourly limit while fetching). The data was retrieved once on 16 December 2026 and does not update itself.
@@ -115,7 +133,7 @@ The mobile app (`apps/mobile`) and the `ai/` and `anatomy/` folders are placehol
 - **Demo matching is simple.** It works on keywords and exercise names. Unusual phrasing can produce "I don't have a prepared answer", and the safety screen can be over-cautious: any mention of words such as "pain" or "hurts" triggers the referral reply.
 - **Avatars** are simple vector illustrations drawn in code. They are original but basic; commissioned artwork could replace them later.
 - **AI cost figures are estimates** from token counts and published prices. The provider's bill is the source of truth.
-- Coaches are not included in the global search yet.
+- Coaches, foods and recipes are not included in the global search.
 - **Content review.** The muscle and exercise texts are standard textbook-level anatomy and widely accepted coaching technique, written with AI assistance. They carry no citations yet and have not been reviewed by a qualified professional. The owner should review them before public launch.
 - Suggested sets, reps and rest are general guidance ranges, not individual prescriptions, and are labelled as such.
 - The arms category has only isolation exercises, so its dashboard recommendation is an isolation movement.

@@ -107,7 +107,7 @@ export default async function CoachChatPage({ params, searchParams }: Props) {
                         </div>
                         {m.meta.notice ? <p className="mb-2 text-xs font-semibold text-warn-ink">{m.meta.notice}</p> : null}
                         <MessageText text={m.content} />
-                        {m.meta.exercises?.length || m.meta.muscles?.length ? (
+                        {m.meta.exercises?.length || m.meta.muscles?.length || m.meta.articles?.length ? (
                           <div className="mt-3 flex flex-wrap gap-1.5 border-t border-line pt-3">
                             {m.meta.exercises?.map((e) => (
                               <Link key={e.slug} href={`/app/exercises/${e.slug}`} className="rounded-lg border border-line bg-surface px-2.5 py-1 text-xs font-semibold text-electric hover:border-electric">
@@ -117,6 +117,11 @@ export default async function CoachChatPage({ params, searchParams }: Props) {
                             {m.meta.muscles?.map((x) => (
                               <Link key={x.slug} href={`/app/muscles/${x.slug}`} className="rounded-lg border border-line bg-surface px-2.5 py-1 text-xs font-semibold text-electric hover:border-electric">
                                 {x.name}
+                              </Link>
+                            ))}
+                            {m.meta.articles?.map((a) => (
+                              <Link key={a.slug} href={`/app/research/${a.slug}`} className="rounded-lg border border-line bg-neon-tint px-2.5 py-1 text-xs font-semibold text-neon-ink hover:border-neon-ink">
+                                Research: {a.title.length > 70 ? `${a.title.slice(0, 67)}…` : a.title}
                               </Link>
                             ))}
                           </div>

@@ -40,7 +40,7 @@ export function Field({ label, name, error, hint, className = "", ...props }: Wr
 
 export function SelectField({ label, name, error, hint, children, className = "", ...props }: Wrap & ComponentProps<"select">) {
   return (
-    <FieldWrap label={label} name={name} error={error} hint={hint}>
+    <FieldWrap label={label} name={name} error={error} hint={hint} htmlFor={props.id}>
       <select id={name} name={name} className={`${control} ${error ? "border-danger" : "border-line"} ${className}`} {...props}>
         {children}
       </select>
@@ -50,7 +50,7 @@ export function SelectField({ label, name, error, hint, children, className = ""
 
 export function TextAreaField({ label, name, error, hint, className = "", ...props }: Wrap & ComponentProps<"textarea">) {
   return (
-    <FieldWrap label={label} name={name} error={error} hint={hint}>
+    <FieldWrap label={label} name={name} error={error} hint={hint} htmlFor={props.id}>
       <textarea
         id={name}
         name={name}

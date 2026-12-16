@@ -2,6 +2,7 @@
  * Read side of the anatomy and exercise library, plus each user's own
  * favorites and viewing history. Draft exercises are never returned here.
  */
+import { listArticles, type ArticleCard } from "@/server/research/service";
 import { and, asc, desc, eq, exists, ilike, inArray, ne, or, sql, type SQL } from "drizzle-orm";
 import { getDb, schema } from "../db/client";
 import { CATEGORY_SLUGS, type CategorySlug, DIFFICULTIES, type Difficulty, EQUIPMENT_KINDS, EXERCISE_TYPES, MECHANICS, TRAINING_GOALS } from "./taxonomy";
@@ -351,9 +352,9 @@ export async function listMuscleOptions() {
 
 export async function searchLibrary(query: string, userId: string | null) {
   const q = query.trim();
-  if (q.length < 2) return { exercises: [] as ExerciseCard[], muscles: [] as { slug: string; name: string; categorySlug: string; location: string }[] };
+  if (q.length < 2) return { exercises: [] as ExerciseCard[], muscles: [] as { slug: string; name: string; categorySlug: string; location: string }[], articles: [] as ArticleCard[] };
   const db = await getDb();
-  const [foundExercises, foundMuscles] = await Promise.all([
+  const [foundExercises, foundMuscles, foundArticles] = await Promise.all([
     cards(or(ilike(exercises.name, likePattern(q)), ilike(exercises.description, likePattern(q))), userId, [asc(exercises.name)], 30),
     db
       .select({ slug: muscles.slug, name: muscles.name, categorySlug: muscles.categorySlug, location: muscles.location })
@@ -361,6 +362,7 @@ export async function searchLibrary(query: string, userId: string | null) {
       .where(or(ilike(muscles.name, likePattern(q)), ilike(muscles.function, likePattern(q))))
       .orderBy(asc(muscles.sortOrder))
       .limit(20),
+    listArticles({ q }, userId, 10),
   ]);
-  return { exercises: foundExercises, muscles: foundMuscles };
+  return { exercises: foundExercises, muscles: foundMuscles, articles: foundArticles };
 }

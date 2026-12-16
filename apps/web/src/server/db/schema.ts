@@ -377,6 +377,7 @@ export type CoachMessageMeta = {
   notice?: string;
   exercises?: { slug: string; name: string }[];
   muscles?: { slug: string; name: string }[];
+  articles?: { slug: string; title: string }[];
 };
 
 export const coachMessages = pgTable(
@@ -721,3 +722,121 @@ export type WorkoutPlan = typeof workoutPlans.$inferSelect;
 export type NutritionProfile = typeof nutritionProfiles.$inferSelect;
 export type Food = typeof foods.$inferSelect;
 export type Recipe = typeof recipes.$inferSelect;
+
+/* ------------------------------------------------------------------ */
+/* Phase 5 — research library and supplements                          */
+/* ------------------------------------------------------------------ */
+
+/**
+ * One entry in the research library: a published study described in MuscleNova's
+ * own words, or (type "expert_article") an educational article written for MuscleNova.
+ * Bibliographic fields are copied from the publisher's record, never composed.
+ */
+export const researchArticles = pgTable(
+  "research_articles",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    slug: text("slug").notNull().unique(),
+    title: text("title").notNull(),
+    authors: text("authors").array().notNull().default(sql`'{}'::text[]`),
+    journal: text("journal").notNull().default(""),
+    /** Year of publication; month and day only where the record gives them. */
+    year: integer("year"),
+    publishedOn: text("published_on"),
+    researchType: text("research_type").notNull(),
+    summary: text("summary").notNull(),
+    keyFindings: text("key_findings").array().notNull().default(sql`'{}'::text[]`),
+    limitations: text("limitations").array().notNull().default(sql`'{}'::text[]`),
+    practicalImplications: text("practical_implications").array().notNull().default(sql`'{}'::text[]`),
+    doi: text("doi").unique(),
+    sourceUrl: text("source_url").notNull().default(""),
+    /** A legally free full text, such as PubMed Central, when one exists. */
+    fullTextUrl: text("full_text_url"),
+    pmid: text("pmid"),
+    categories: text("categories").array().notNull().default(sql`'{}'::text[]`),
+    tags: text("tags").array().notNull().default(sql`'{}'::text[]`),
+    muscleCategories: text("muscle_categories").array().notNull().default(sql`'{}'::text[]`),
+    /** "ai_drafted": summary written with AI assistance from the abstract. "expert_reviewed": checked by a qualified person. */
+    reviewStatus: text("review_status").notNull().default("ai_drafted"),
+    status: text("status").notNull().default("draft"),
+    createdAt,
+    updatedAt,
+  },
+  (t) => [index("research_articles_status_idx").on(t.status, t.year)],
+);
+
+export const researchReferences = pgTable(
+  "research_references",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    articleId: uuid("article_id")
+      .notNull()
+      .references(() => researchArticles.id, { onDelete: "cascade" }),
+    position: integer("position").notNull().default(0),
+    citation: text("citation").notNull(),
+    doi: text("doi"),
+    url: text("url"),
+  },
+  (t) => [index("research_references_article_idx").on(t.articleId)],
+);
+
+export const researchArticleExercises = pgTable(
+  "research_article_exercises",
+  {
+    articleId: uuid("article_id")
+      .notNull()
+      .references(() => researchArticles.id, { onDelete: "cascade" }),
+    exerciseId: uuid("exercise_id")
+      .notNull()
+      .references(() => exercises.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.articleId, t.exerciseId] })],
+);
+
+export const researchBookmarks = pgTable(
+  "research_bookmarks",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    articleId: uuid("article_id")
+      .notNull()
+      .references(() => researchArticles.id, { onDelete: "cascade" }),
+    createdAt,
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.articleId] })],
+);
+
+export const supplements = pgTable("supplements", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  slug: text("slug").notNull().unique(),
+  name: text("name").notNull(),
+  position: integer("position").notNull().default(0),
+  whatItIs: text("what_it_is").notNull(),
+  evidence: text("evidence").notNull(),
+  /** "strong" | "moderate" | "limited": how well the main claimed effect is supported. */
+  evidenceLevel: text("evidence_level").notNull(),
+  benefits: text("benefits").array().notNull().default(sql`'{}'::text[]`),
+  limitations: text("limitations").array().notNull().default(sql`'{}'::text[]`),
+  risks: text("risks").array().notNull().default(sql`'{}'::text[]`),
+  status: text("status").notNull().default("published"),
+  createdAt,
+  updatedAt,
+});
+
+export const supplementArticles = pgTable(
+  "supplement_articles",
+  {
+    supplementId: uuid("supplement_id")
+      .notNull()
+      .references(() => supplements.id, { onDelete: "cascade" }),
+    articleId: uuid("article_id")
+      .notNull()
+      .references(() => researchArticles.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.supplementId, t.articleId] })],
+);
+
+export type ResearchArticle = typeof researchArticles.$inferSelect;
+export type ResearchReference = typeof researchReferences.$inferSelect;
+export type Supplement = typeof supplements.$inferSelect;

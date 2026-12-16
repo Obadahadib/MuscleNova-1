@@ -6,7 +6,9 @@ import { ButtonLink } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
 import { Alert } from "@/components/ui/feedback";
 import { requireUser } from "@/server/auth/session";
+import { ArticleLinks } from "@/components/research/parts";
 import { getExercise, isFavorite, recordView, relatedExercises } from "@/server/library/service";
+import { articlesForExercise } from "@/server/research/service";
 import { labels, type TrainingGoal } from "@/server/library/taxonomy";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -51,7 +53,7 @@ export default async function ExercisePage({ params }: Props) {
   const exercise = await getExercise((await params).slug);
   if (!exercise) notFound();
   await recordView(user.id, exercise.id);
-  const [favorite, related] = await Promise.all([isFavorite(user.id, exercise.id), relatedExercises(exercise, user.id)]);
+  const [favorite, related, research] = await Promise.all([isFavorite(user.id, exercise.id), relatedExercises(exercise, user.id), articlesForExercise(exercise.id)]);
   const facts: [string, string][] = [
     ["Equipment", exercise.equipment.name],
     ["Difficulty", labels.difficulty[exercise.difficulty]],
@@ -185,6 +187,15 @@ export default async function ExercisePage({ params }: Props) {
               ))}
             </dl>
           </Card>
+
+          {research.length > 0 ? (
+            <Card>
+              <CardTitle>Related research</CardTitle>
+              <div className="mt-3">
+                <ArticleLinks articles={research} />
+              </div>
+            </Card>
+          ) : null}
 
           <Alert tone="neutral">
             <strong>No demonstration media yet.</strong> MuscleNova only shows images or video it has the rights to use, and none has been added for this exercise.

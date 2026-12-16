@@ -6,7 +6,9 @@ import { ButtonLink } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
 import { Badge, EmptyState } from "@/components/ui/feedback";
 import { requireUser } from "@/server/auth/session";
+import { ArticleLinks } from "@/components/research/parts";
 import { getMuscle } from "@/server/library/service";
+import { articlesForMuscleCategory, listArticles } from "@/server/research/service";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -19,6 +21,9 @@ export default async function MusclePage({ params }: Props) {
   const user = await requireUser();
   const muscle = await getMuscle((await params).slug, user.id);
   if (!muscle) notFound();
+  const tagged = await articlesForMuscleCategory(muscle.category.slug, 4);
+  // When no study concerns this muscle group in particular, show pooled research on building muscle in general.
+  const research = tagged.length ? tagged : (await listArticles({ category: "hypertrophy", type: "meta_analysis" }, null, 3));
 
   return (
     <>
@@ -122,7 +127,22 @@ export default async function MusclePage({ params }: Props) {
             <ButtonLink href={`/app/coaches/${muscle.category.slug}`} variant="secondary" size="sm" className="mt-3">
               Open the {muscle.category.name} Coach
             </ButtonLink>
-            <p className="mt-3 text-xs text-navy-soft">Related scientific articles will be linked here once the research library is built. It is not available yet.</p>
+          </Card>
+          <Card>
+            <CardTitle>Related research</CardTitle>
+            <p className="mt-1 text-xs text-navy-soft">{tagged.length ? `Studies in the library that concern the ${muscle.category.name.toLowerCase()}.` : "No study in the library concerns this muscle group in particular. These cover muscle growth in general."}</p>
+            {research.length ? (
+              <div className="mt-3">
+                <ArticleLinks articles={research} />
+              </div>
+            ) : (
+              <p className="mt-3 text-sm text-navy-soft">No articles published yet.</p>
+            )}
+            <p className="mt-3 text-sm">
+              <Link href={tagged.length ? `/app/research?muscle=${muscle.category.slug}` : "/app/research"} className="font-semibold text-electric hover:underline">
+                Browse the research library
+              </Link>
+            </p>
           </Card>
         </div>
       </div>

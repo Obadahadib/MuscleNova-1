@@ -94,6 +94,26 @@ In `src/server/nutrition/`, with the shared formulas in `src/lib/nutrition.ts`.
 
 Charts (`src/components/charts/charts.tsx`) are small hand-written SVG components: one colour, a hover value, keyboard focus and a table view. No chart library is used.
 
+## Research module (Phase 5)
+
+In `src/server/research/`, with shared labels in `src/lib/research.ts`.
+
+- `service.ts` — member side: search and filters, article detail with references, related exercises and related studies, bookmarks, and the lookups used by muscle pages, exercise pages, search and the coaches.
+- `admin.ts` — article management. Validation lives here: a DOI or source link is required (except for in-house educational articles), links must be https, DOIs are normalised and must be unique. Every change is audited.
+- `supplements.ts` — the supplement guide and its links to articles.
+- `seed/` — `bibliography.json` holds publisher records; `articles.ts` adds MuscleNova's own summaries keyed by DOI. The seed fails if a DOI has no record, so an article cannot be seeded with invented details.
+
+Coaches receive matching published articles through `src/server/ai/retrieval.ts`; both the demo provider and the live prompt are limited to those.
+
+## Anatomy explorer (Phase 5)
+
+- `src/lib/anatomy-model.ts` — the figure as plain data: body parts, 29 muscle regions keyed by library slug, and the deep muscles that are listed but not drawn.
+- `src/server/library/explorer.ts` — one query bundle for the page: muscles, their parts, exercises and research.
+- `src/components/anatomy/anatomy-canvas.tsx` — the three.js scene (client only, loaded on demand). It renders only when something changes, respects reduced-motion, and frees GPU resources when the page is left.
+- `src/components/anatomy/anatomy-explorer.tsx` — toolbar, list picker and information panel. The list works without WebGL.
+
+See `anatomy/README.md` for replacing the figure with a licensed model.
+
 ## Adding a feature (pattern for later phases)
 
 1. Add tables to `src/server/db/schema.ts`, run `npm run db:generate`.

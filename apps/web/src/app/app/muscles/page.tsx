@@ -2,23 +2,22 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ButtonLink } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/card";
-import { Alert, Badge } from "@/components/ui/feedback";
+import { AnatomyExplorer } from "@/components/anatomy/anatomy-explorer";
+import { Badge } from "@/components/ui/feedback";
 import { requireUser } from "@/server/auth/session";
+import { getExplorerData } from "@/server/library/explorer";
 import { getAnatomy } from "@/server/library/service";
 
 export const metadata: Metadata = { title: "Muscle anatomy" };
 
 export default async function MusclesPage() {
   await requireUser();
-  const anatomy = await getAnatomy();
+  const [anatomy, explorer] = await Promise.all([getAnatomy(), getExplorerData()]);
   return (
     <>
-      <PageHeader title="Muscle anatomy" description="Five primary categories, each broken down into its individual muscles. Open any muscle to learn what it does and how to train it." />
-      <div className="mb-6">
-        <Alert tone="neutral">
-          <strong>Text-based for now.</strong> The interactive 3D anatomy explorer is planned for a later phase and is not built yet.
-        </Alert>
-      </div>
+      <PageHeader title="Muscle anatomy" description="Explore the body in 3D: rotate the model, select a muscle, and see what it does, how to train it and what the research says. The full written guide is below." />
+      <AnatomyExplorer data={explorer} />
+      <h2 className="mb-3 text-lg font-bold text-navy">All muscles by group</h2>
       <nav aria-label="Categories" className="mb-6 flex flex-wrap gap-2">
         {anatomy.map((c) => (
           <a key={c.slug} href={`#${c.slug}`} className="rounded-full border border-line bg-surface px-3.5 py-1.5 text-sm font-semibold text-navy hover:border-electric hover:text-electric">
@@ -32,9 +31,9 @@ export default async function MusclesPage() {
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0">
                 <span className="font-display text-xs font-bold text-electric">0{i + 1}</span>
-                <h2 id={`h-${c.slug}`} className="text-xl font-bold text-navy">
+                <h3 id={`h-${c.slug}`} className="text-xl font-bold text-navy">
                   {c.name}
-                </h2>
+                </h3>
                 <p className="mt-1 max-w-2xl text-sm text-navy-soft">{c.description}</p>
               </div>
               <ButtonLink href={`/app/exercises?category=${c.slug}`} variant="secondary" size="sm">

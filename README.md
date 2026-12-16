@@ -2,7 +2,7 @@
 
 A science-based fitness, bodybuilding and personal-training platform.
 
-MuscleNova is being built in eight phases. **Phases 1 (Foundation), 2 (anatomy and exercise library), 3 (five AI coaches, in free demo mode) and 4 (workout plans, logging, progress, nutrition and meal plans) are complete.** See [docs/STATUS.md](docs/STATUS.md) for an honest list of what works today and what does not exist yet.
+MuscleNova is being built in eight phases. **Phases 1 (Foundation), 2 (anatomy and exercise library), 3 (five AI coaches, in free demo mode), 4 (workout plans, logging, progress, nutrition and meal plans) and 5 (research library, supplement guide and 3D anatomy explorer) are complete.** See [docs/STATUS.md](docs/STATUS.md) for an honest list of what works today and what does not exist yet.
 
 ## Quick start
 
@@ -38,7 +38,7 @@ apps/web/        Next.js application: public site, user area, admin area, server
 apps/mobile/     Reserved for the future iOS/Android app (not started)
 database/        SQL migrations (generated from apps/web/src/server/db/schema.ts)
 ai/              Notes on the coach configurations (the code is in apps/web/src/server/ai)
-anatomy/         Reserved for 3D anatomy assets (Phase 5)
+anatomy/         Notes on the 3D anatomy model and its licence
 assets/          Branding
 docs/            Architecture, installation, database, deployment, paid services, status
 ```

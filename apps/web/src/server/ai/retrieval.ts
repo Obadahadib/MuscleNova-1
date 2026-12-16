@@ -4,7 +4,7 @@
  * coaches), limited by that coach's retrieval settings. The same result
  * feeds the demo answers and, when live AI is enabled, the model's context.
  */
-import { and, asc, eq, isNull, or } from "drizzle-orm";
+import { and, asc, desc, eq, isNull, or } from "drizzle-orm";
 import { getDb, schema } from "../db/client";
 import type { Coach } from "../db/schema";
 import type { NamedItem, RouteResult } from "./routing";
@@ -30,6 +30,7 @@ export type KnowledgeExercise = {
   safety: string[];
 };
 export type KnowledgeNote = { title: string; content: string };
+export type KnowledgeArticle = { slug: string; title: string; journal: string; year: number | null; researchType: string; summary: string; keyFindings: string[] };
 export type Knowledge = {
   /** Muscles the question mentions (this coach's category only). */
   muscles: KnowledgeMuscle[];
@@ -40,7 +41,16 @@ export type Knowledge = {
   /** Other exercises from this coach's category, easiest first, for recommendations. */
   categoryExercises: KnowledgeExercise[];
   notes: KnowledgeNote[];
+  /** Published research articles whose title, tags or topics match the question. */
+  articles: KnowledgeArticle[];
+  /** A few articles for this coach's muscle group or on general training, for when the member asks for research without naming a topic. */
+  areaArticles: KnowledgeArticle[];
 };
+
+/** Words too common in study titles, or in questions about research, to tell articles apart. */
+const ARTICLE_STOP = new Set(
+  "the and for with what does how any are there about research study studie article evidence science paper say show tell can you should training muscle exercise resistance effect review analysi meta systematic have has from your into that this best good much many more most".split(" "),
+);
 
 /** Everyday words mapped to the anatomical names used in the library. Keys are singular. */
 const ALIASES: Record<string, string> = {
@@ -69,12 +79,13 @@ export async function libraryIndex(): Promise<{ muscles: NamedItem[]; exercises:
 export async function retrieveKnowledge(coach: Coach, question: string, route: RouteResult): Promise<Knowledge> {
   const db = await getDb();
   const limits = coach.retrieval;
-  const [muscleRows, exerciseRows, links, equipment, noteRows] = await Promise.all([
+  const [muscleRows, exerciseRows, links, equipment, noteRows, articleRows] = await Promise.all([
     db.select().from(schema.muscles).where(eq(schema.muscles.categorySlug, coach.slug)).orderBy(asc(schema.muscles.sortOrder)),
     db.select().from(schema.exercises).where(and(eq(schema.exercises.categorySlug, coach.slug), eq(schema.exercises.status, "published"))).orderBy(asc(schema.exercises.name)),
     db.select({ exerciseId: schema.exerciseMuscles.exerciseId, role: schema.exerciseMuscles.role, name: schema.muscles.name }).from(schema.exerciseMuscles).innerJoin(schema.muscles, eq(schema.muscles.id, schema.exerciseMuscles.muscleId)),
     db.select().from(schema.equipment),
     db.select().from(schema.coachKnowledge).where(and(eq(schema.coachKnowledge.enabled, true), or(eq(schema.coachKnowledge.coachSlug, coach.slug), isNull(schema.coachKnowledge.coachSlug)))),
+    db.select().from(schema.researchArticles).where(eq(schema.researchArticles.status, "published")).orderBy(desc(schema.researchArticles.year)),
   ]);
 
   const words = new Set(tokens(question));
@@ -136,5 +147,20 @@ export async function retrieveKnowledge(coach: Coach, question: string, route: R
     .slice(0, limits.maxNotes)
     .map(({ n }) => ({ title: n.title, content: n.content }));
 
-  return { muscles, namedExercises, relatedExercises, categoryExercises, notes };
+  const toArticle = (a: (typeof articleRows)[number]): KnowledgeArticle => ({ slug: a.slug, title: a.title, journal: a.journal, year: a.year, researchType: a.researchType, summary: a.summary, keyFindings: a.keyFindings });
+  const topicWords = new Set([...words].filter((w) => !ARTICLE_STOP.has(w)));
+  const articles = articleRows
+    .map((a) => {
+      const own = new Set(tokens(`${a.title} ${a.tags.join(" ")} ${a.categories.join(" ").replace(/-/g, " ")}`));
+      return { a, score: [...topicWords].filter((w) => own.has(w)).length + (a.muscleCategories.includes(coach.slug) ? 0.5 : 0) };
+    })
+    .filter((x) => x.score >= 1)
+    .sort((x, y) => y.score - x.score)
+    .slice(0, 3)
+    .map(({ a }) => toArticle(a));
+  const forArea = articleRows.filter((a) => a.muscleCategories.includes(coach.slug));
+  const general = articleRows.filter((a) => a.muscleCategories.length === 0 && a.categories.includes("hypertrophy") && a.researchType === "meta_analysis");
+  const areaArticles = [...forArea, ...general].slice(0, 3).map(toArticle);
+
+  return { muscles, namedExercises, relatedExercises, categoryExercises, notes, articles, areaArticles };
 }

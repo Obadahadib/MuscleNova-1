@@ -47,7 +47,7 @@ async function connect(): Promise<Db> {
   // The embedded database migrates itself on start, so a fresh clone just works.
   await migrate(db, { migrationsFolder: migrationsFolder() });
   const ready = db as unknown as Db;
-  // A brand-new embedded database gets the starter anatomy, exercises, coach configuration, food database and recipes.
+  // A brand-new embedded database gets the starter anatomy, exercises, coach configuration, food database, recipes, research library and supplement guide.
   if (process.env.SKIP_SEED !== "1") {
     const { libraryIsEmpty, seedLibrary } = await import("../library/seed");
     if (await libraryIsEmpty(ready)) await seedLibrary(ready);
@@ -55,6 +55,8 @@ async function connect(): Promise<Db> {
     if (await coachesAreEmpty(ready)) await seedCoaches(ready);
     const { foodsAreEmpty, seedNutrition } = await import("../nutrition/seed");
     if (await foodsAreEmpty(ready)) await seedNutrition(ready);
+    const { researchIsEmpty, seedResearch } = await import("../research/seed");
+    if (await researchIsEmpty(ready)) await seedResearch(ready);
   }
   return ready;
 }
