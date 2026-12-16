@@ -3,6 +3,7 @@ import { Badge, EmptyState } from "@/components/ui/feedback";
 import { getOverview } from "@/server/admin/service";
 import { requireAdmin } from "@/server/auth/session";
 import { getSettings } from "@/server/settings";
+import { libraryStats } from "@/server/library/admin";
 
 function Stat({ label, value, hint }: { label: string; value: number | string; hint?: string }) {
   return (
@@ -16,7 +17,7 @@ function Stat({ label, value, hint }: { label: string; value: number | string; h
 
 export default async function AdminOverviewPage() {
   const admin = await requireAdmin();
-  const [o, settings] = await Promise.all([getOverview(admin), getSettings()]);
+  const [o, settings, lib] = await Promise.all([getOverview(admin), getSettings(), libraryStats(admin)]);
   const engine = /^postgres(ql)?:\/\//.test(process.env.DATABASE_URL ?? "") ? "PostgreSQL server" : "Embedded PostgreSQL (local file)";
   const status: [string, React.ReactNode][] = [
     ["Database", <Badge key="d" tone="success">{engine}</Badge>],
@@ -33,6 +34,10 @@ export default async function AdminOverviewPage() {
         <Stat label="New registrations" value={o.newThisWeek} hint="Last 7 days" />
         <Stat label="Active users" value={o.activeThisWeek} hint="Signed in during the last 7 days" />
         <Stat label="Suspended accounts" value={o.suspended} />
+        <Stat label="Exercises" value={lib.exercises} hint={`${lib.drafts} in draft`} />
+        <Stat label="Muscles" value={lib.muscles} hint="In five fixed categories" />
+        <Stat label="Equipment types" value={lib.equipment} />
+        <Stat label="Scientific articles" value="0" hint="Research library not built yet" />
       </div>
 
       <div className="mt-5 grid gap-5 lg:grid-cols-2">

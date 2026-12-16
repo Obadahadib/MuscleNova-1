@@ -46,7 +46,13 @@ async function connect(): Promise<Db> {
   const db = drizzle(client, { schema });
   // The embedded database migrates itself on start, so a fresh clone just works.
   await migrate(db, { migrationsFolder: migrationsFolder() });
-  return db as unknown as Db;
+  const ready = db as unknown as Db;
+  // A brand-new embedded database gets the starter anatomy and exercise content.
+  if (process.env.SKIP_SEED !== "1") {
+    const { libraryIsEmpty, seedLibrary } = await import("../library/seed");
+    if (await libraryIsEmpty(ready)) await seedLibrary(ready);
+  }
+  return ready;
 }
 
 export function getDb(): Promise<Db> {

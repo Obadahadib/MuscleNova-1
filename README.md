@@ -2,7 +2,7 @@
 
 A science-based fitness, bodybuilding and personal-training platform.
 
-MuscleNova is being built in eight phases. **Phase 1 (Foundation) is complete.** See [docs/STATUS.md](docs/STATUS.md) for an honest list of what works today and what does not exist yet.
+MuscleNova is being built in eight phases. **Phases 1 (Foundation) and 2 (anatomy and exercise library) are complete.** See [docs/STATUS.md](docs/STATUS.md) for an honest list of what works today and what does not exist yet.
 
 ## Quick start
 
@@ -28,6 +28,7 @@ The database is an embedded PostgreSQL that lives in `apps/web/.data/` and creat
 | `npm run build` then `npm start` | Production build and server |
 | `npm run db:generate` | Create a migration after changing the schema |
 | `npm run db:migrate` | Apply migrations (needed for a real PostgreSQL server) |
+| `npm run db:seed` | Add any missing starter content (muscles, equipment, exercises) |
 | `npm run admin:create` | Create or promote the administrator from `.env.local` |
 
 ## Repository layout

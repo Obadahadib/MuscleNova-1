@@ -6,6 +6,8 @@ import { Alert, Badge } from "@/components/ui/feedback";
 import { roadmap } from "@/lib/muscle-categories";
 import { getProfile } from "@/server/auth/service";
 import { requireUser } from "@/server/auth/session";
+import { ExerciseCard, ExerciseGrid } from "@/components/library/exercise-card";
+import { recentlyViewed, recommendedExercises } from "@/server/library/service";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
@@ -19,7 +21,7 @@ const goalLabels: Record<string, string> = {
 
 export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ welcome?: string; verification?: string }> }) {
   const user = await requireUser();
-  const [profile, sp] = await Promise.all([getProfile(user.id), searchParams]);
+  const [profile, sp, recommended, recent] = await Promise.all([getProfile(user.id), searchParams, recommendedExercises(user.id), recentlyViewed(user.id, 3)]);
 
   const checks = [
     { label: "Date of birth", done: Boolean(profile?.dateOfBirth) },
@@ -99,6 +101,38 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
             ))}
           </dl>
         </Card>
+
+        <section className="md:col-span-2" aria-labelledby="recommended">
+          <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
+            <div>
+              <h2 id="recommended" className="text-lg font-bold text-navy">
+                Recommended exercises
+              </h2>
+              <p className="text-sm text-navy-soft">{recommended.reason}</p>
+            </div>
+            <ButtonLink href="/app/exercises" variant="secondary" size="sm">
+              Browse all exercises
+            </ButtonLink>
+          </div>
+          <ExerciseGrid>
+            {recommended.items.map((e) => (
+              <ExerciseCard key={e.id} exercise={e} />
+            ))}
+          </ExerciseGrid>
+        </section>
+
+        {recent.length > 0 ? (
+          <section className="md:col-span-2" aria-labelledby="recent">
+            <h2 id="recent" className="mb-3 text-lg font-bold text-navy">
+              Recently viewed
+            </h2>
+            <ExerciseGrid>
+              {recent.map((e) => (
+                <ExerciseCard key={e.id} exercise={e} />
+              ))}
+            </ExerciseGrid>
+          </section>
+        ) : null}
 
         <Card className="md:col-span-2">
           <CardTitle>Platform roadmap</CardTitle>

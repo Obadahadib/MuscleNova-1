@@ -10,7 +10,7 @@ export const muscleCategories = [
 /** Platform modules and the development phase that delivers each one. */
 export const roadmap = [
   { name: "Accounts, profiles and admin foundation", phase: 1, done: true },
-  { name: "Exercise library and muscle pages", phase: 2, done: false },
+  { name: "Exercise library and muscle pages", phase: 2, done: true },
   { name: "Five specialist AI coaches (demo mode)", phase: 3, done: false },
   { name: "Workout generator, tracking and nutrition", phase: 4, done: false },
   { name: "Research library and 3D anatomy", phase: 5, done: false },

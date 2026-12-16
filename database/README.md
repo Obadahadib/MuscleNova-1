@@ -14,6 +14,23 @@ PostgreSQL. The schema is defined in TypeScript at `apps/web/src/server/db/schem
 | `system_settings` | Key/value platform settings edited in the admin area |
 | `audit_log` | Record of administrator actions |
 
+## Tables (Phase 2)
+
+| Table | Purpose |
+|---|---|
+| `muscle_categories` | The five primary categories. A CHECK constraint allows only arms, shoulders, chest, back, legs |
+| `muscles` | Anatomical muscles; `parent_id` marks a subdivision of a group |
+| `equipment` | Equipment list with its kind (free weight, machine, cable, bodyweight, band) |
+| `exercises` | Exercise content, with `status` draft or published |
+| `exercise_muscles` | Which muscles an exercise trains; one row per exercise is `primary` |
+| `exercise_relations` | Easier and harder variations, and alternatives |
+| `exercise_favorites` | Each user's saved exercises |
+| `exercise_views` | Each user's most recent view of an exercise |
+
+## Starter content
+
+The muscles, equipment and exercises live in `apps/web/src/server/library/seed/`. A new embedded database loads them automatically. `npm run db:seed` adds anything missing and never overwrites or deletes; note that it re-adds starter exercises you deleted in the admin area.
+
 ## Changing the schema
 
 ```bash

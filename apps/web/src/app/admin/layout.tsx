@@ -8,6 +8,9 @@ export const metadata: Metadata = { title: { default: "Admin", template: "%s · 
 const nav: NavItem[] = [
   { href: "/admin", label: "Overview", icon: "chart", exact: true },
   { href: "/admin/users", label: "Users", icon: "users" },
+  { href: "/admin/exercises", label: "Exercises", icon: "dumbbell" },
+  { href: "/admin/muscles", label: "Anatomy", icon: "body" },
+  { href: "/admin/equipment", label: "Equipment", icon: "tag" },
   { href: "/admin/outbox", label: "Mail", icon: "mail" },
   { href: "/admin/settings", label: "Settings", icon: "settings" },
   { href: "/app", label: "User area", icon: "back" },

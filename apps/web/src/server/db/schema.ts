@@ -3,6 +3,8 @@
  * Later phases add their own tables through new migrations; nothing here is rewritten.
  */
 import { relations, sql } from "drizzle-orm";
+import type { AnyPgColumn } from "drizzle-orm/pg-core";
+import { primaryKey } from "drizzle-orm/pg-core";
 import {
   date,
   index,
@@ -140,3 +142,150 @@ export const usersRelations = relations(users, ({ one, many }) => ({
 export type User = typeof users.$inferSelect;
 export type Profile = typeof profiles.$inferSelect;
 export type Role = (typeof userRole.enumValues)[number];
+
+/* ------------------------------------------------------------------ */
+/* Phase 2 — anatomy and exercise library                              */
+/* ------------------------------------------------------------------ */
+
+export const contentStatus = pgEnum("content_status", ["draft", "published"]);
+export const muscleRole = pgEnum("muscle_role", ["primary", "secondary"]);
+export const exerciseRelationKind = pgEnum("exercise_relation_kind", ["easier", "harder", "alternative"]);
+
+/** Exactly five rows: arms, shoulders, chest, back, legs. Enforced by a CHECK constraint in the migration. */
+export const muscleCategories = pgTable("muscle_categories", {
+  slug: text("slug").primaryKey(),
+  name: text("name").notNull(),
+  description: text("description").notNull(),
+  sortOrder: integer("sort_order").notNull().default(0),
+});
+
+export const muscles = pgTable(
+  "muscles",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    slug: text("slug").notNull(),
+    name: text("name").notNull(),
+    categorySlug: text("category_slug")
+      .notNull()
+      .references(() => muscleCategories.slug, { onDelete: "restrict" }),
+    /** Set when this muscle is an anatomical subdivision of a group. */
+    parentId: uuid("parent_id").references((): AnyPgColumn => muscles.id, { onDelete: "set null" }),
+    location: text("location").notNull(),
+    function: text("function").notNull(),
+    origin: text("origin"),
+    insertion: text("insertion"),
+    movements: jsonb("movements").$type<string[]>().notNull().default(sql`'[]'::jsonb`),
+    trainingNotes: text("training_notes").notNull().default(""),
+    commonMistakes: jsonb("common_mistakes").$type<string[]>().notNull().default(sql`'[]'::jsonb`),
+    sortOrder: integer("sort_order").notNull().default(0),
+    updatedAt,
+  },
+  (t) => [uniqueIndex("muscles_slug_unique").on(t.slug), index("muscles_category_idx").on(t.categorySlug), index("muscles_parent_idx").on(t.parentId)],
+);
+
+export const equipment = pgTable("equipment", {
+  slug: text("slug").primaryKey(),
+  name: text("name").notNull(),
+  /** free_weight | machine | cable | bodyweight | band */
+  kind: text("kind").notNull(),
+});
+
+export const exercises = pgTable(
+  "exercises",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    slug: text("slug").notNull(),
+    name: text("name").notNull(),
+    description: text("description").notNull(),
+    categorySlug: text("category_slug")
+      .notNull()
+      .references(() => muscleCategories.slug, { onDelete: "restrict" }),
+    equipmentSlug: text("equipment_slug")
+      .notNull()
+      .references(() => equipment.slug, { onDelete: "restrict" }),
+    difficulty: experienceLevel("difficulty").notNull(),
+    exerciseType: text("exercise_type").notNull(),
+    mechanics: text("mechanics").notNull(),
+    movementPattern: text("movement_pattern").notNull(),
+    goals: jsonb("goals").$type<string[]>().notNull().default(sql`'[]'::jsonb`),
+    startingPosition: text("starting_position").notNull(),
+    execution: jsonb("execution").$type<string[]>().notNull().default(sql`'[]'::jsonb`),
+    breathing: text("breathing").notNull(),
+    recommendedSets: text("recommended_sets").notNull(),
+    recommendedReps: text("recommended_reps").notNull(),
+    restInterval: text("rest_interval").notNull(),
+    commonMistakes: jsonb("common_mistakes").$type<string[]>().notNull().default(sql`'[]'::jsonb`),
+    safety: jsonb("safety").$type<string[]>().notNull().default(sql`'[]'::jsonb`),
+    status: contentStatus("status").notNull().default("published"),
+    createdAt,
+    updatedAt,
+  },
+  (t) => [
+    uniqueIndex("exercises_slug_unique").on(t.slug),
+    index("exercises_category_idx").on(t.categorySlug),
+    index("exercises_equipment_idx").on(t.equipmentSlug),
+    index("exercises_status_idx").on(t.status),
+  ],
+);
+
+/** Which muscles an exercise trains. Exactly one row per exercise has role "primary". */
+export const exerciseMuscles = pgTable(
+  "exercise_muscles",
+  {
+    exerciseId: uuid("exercise_id")
+      .notNull()
+      .references(() => exercises.id, { onDelete: "cascade" }),
+    muscleId: uuid("muscle_id")
+      .notNull()
+      .references(() => muscles.id, { onDelete: "cascade" }),
+    role: muscleRole("role").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.exerciseId, t.muscleId] }), index("exercise_muscles_muscle_idx").on(t.muscleId)],
+);
+
+export const exerciseRelations = pgTable(
+  "exercise_relations",
+  {
+    exerciseId: uuid("exercise_id")
+      .notNull()
+      .references(() => exercises.id, { onDelete: "cascade" }),
+    relatedExerciseId: uuid("related_exercise_id")
+      .notNull()
+      .references(() => exercises.id, { onDelete: "cascade" }),
+    kind: exerciseRelationKind("kind").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.exerciseId, t.relatedExerciseId, t.kind] })],
+);
+
+export const exerciseFavorites = pgTable(
+  "exercise_favorites",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    exerciseId: uuid("exercise_id")
+      .notNull()
+      .references(() => exercises.id, { onDelete: "cascade" }),
+    createdAt,
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.exerciseId] })],
+);
+
+/** Most recent view per user and exercise, for "recently viewed". */
+export const exerciseViews = pgTable(
+  "exercise_views",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    exerciseId: uuid("exercise_id")
+      .notNull()
+      .references(() => exercises.id, { onDelete: "cascade" }),
+    viewedAt: timestamp("viewed_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.exerciseId] }), index("exercise_views_user_time_idx").on(t.userId, t.viewedAt)],
+);
+
+export type Muscle = typeof muscles.$inferSelect;
+export type Exercise = typeof exercises.$inferSelect;
+export type Equipment = typeof equipment.$inferSelect;

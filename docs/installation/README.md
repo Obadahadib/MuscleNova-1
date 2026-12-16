@@ -8,8 +8,8 @@
 ## Steps
 
 ```bash
-git clone https://github.com/Obadahadib/MuscleNova.git
-cd MuscleNova/apps/web
+git clone https://github.com/Obadahadib/MuscleNova-1.git
+cd MuscleNova-1/apps/web
 npm install
 cp ../../.env.example .env.local
 ```

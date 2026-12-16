@@ -33,7 +33,7 @@ export function TabNavLink({ item }: { item: NavItem }) {
     <Link
       href={item.href}
       aria-current={active ? "page" : undefined}
-      className={`flex min-h-14 flex-1 flex-col items-center justify-center gap-1 text-[11px] font-semibold ${active ? "text-electric" : "text-navy-soft"}`}
+      className={`flex min-h-14 min-w-[4.25rem] flex-1 flex-col items-center justify-center gap-1 text-[11px] font-semibold ${active ? "text-electric" : "text-navy-soft"}`}
     >
       <Icon name={item.icon} size={22} />
       {item.label}

@@ -47,6 +47,13 @@ Rules that matter:
 - Security headers are set in `next.config.ts`.
 - Deleting an account removes its profile, sessions and tokens by cascade.
 
+## Library module (Phase 2)
+
+- `src/server/library/taxonomy.ts` — the fixed vocabularies (categories, difficulty, movement patterns, goals) used by the database layer, validation, seed content and UI.
+- `src/server/library/service.ts` — reading: lists, filters, detail, comparison, search, favorites, history, recommendations. Never returns drafts.
+- `src/server/library/admin.ts` — writing: exercises, muscle text, equipment. Administrator only, validated with Zod.
+- `src/server/library/seed/` — starter content, added only where missing.
+
 ## Adding a feature (pattern for later phases)
 
 1. Add tables to `src/server/db/schema.ts`, run `npm run db:generate`.
