@@ -441,3 +441,14 @@ describe("admin AI controls", () => {
     expect((await deleteKnowledge(admin, saved.id)).ok).toBe(false);
   });
 });
+
+describe("conversation history sent to a provider", () => {
+  const turns = [{ role: "user" }, { role: "assistant" }, { role: "user" }, { role: "assistant" }];
+  it("sends nothing when the setting is 0, and never starts with a coach reply", async () => {
+    const { recentHistory } = await import("@/server/ai/service");
+    expect(recentHistory(turns, 0)).toEqual([]);
+    expect(recentHistory(turns, 2).map((t) => t.role)).toEqual(["user", "assistant"]);
+    expect(recentHistory(turns, 3).map((t) => t.role)).toEqual(["user", "assistant"]);
+    expect(recentHistory(turns, 40)).toHaveLength(4);
+  });
+});

@@ -2,7 +2,7 @@
  * Authentication and account logic. Pure server code with no dependency on
  * Next.js request APIs, so it is covered directly by automated tests.
  */
-import { and, eq, gt, isNull, lt } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNull, lt } from "drizzle-orm";
 import { getDb, schema } from "../db/client";
 import type { Role, User } from "../db/schema";
 import { appUrl, sendMail } from "../mail";
@@ -213,7 +213,25 @@ export async function exportUserData(userId: string) {
     .select({ createdAt: schema.sessions.createdAt, expiresAt: schema.sessions.expiresAt, userAgent: schema.sessions.userAgent })
     .from(schema.sessions)
     .where(eq(schema.sessions.userId, userId));
-  return { exportedAt: new Date().toISOString(), account: safe(user), profile, sessions };
+  const favourites = await db
+    .select({ exercise: schema.exercises.name, savedAt: schema.exerciseFavorites.createdAt })
+    .from(schema.exerciseFavorites)
+    .innerJoin(schema.exercises, eq(schema.exercises.id, schema.exerciseFavorites.exerciseId))
+    .where(eq(schema.exerciseFavorites.userId, userId));
+  const conversations = await db
+    .select({ id: schema.coachConversations.id, coach: schema.coachConversations.coachSlug, title: schema.coachConversations.title, createdAt: schema.coachConversations.createdAt })
+    .from(schema.coachConversations)
+    .where(eq(schema.coachConversations.userId, userId))
+    .orderBy(asc(schema.coachConversations.createdAt));
+  const messages = conversations.length
+    ? await db
+        .select({ conversationId: schema.coachMessages.conversationId, role: schema.coachMessages.role, source: schema.coachMessages.source, content: schema.coachMessages.content, createdAt: schema.coachMessages.createdAt })
+        .from(schema.coachMessages)
+        .where(inArray(schema.coachMessages.conversationId, conversations.map((c) => c.id)))
+        .orderBy(asc(schema.coachMessages.createdAt))
+    : [];
+  const coachConversations = conversations.map(({ id, ...c }) => ({ ...c, messages: messages.filter((m) => m.conversationId === id).map((m) => ({ role: m.role, source: m.source, content: m.content, createdAt: m.createdAt })) }));
+  return { exportedAt: new Date().toISOString(), account: safe(user), profile, sessions, favouriteExercises: favourites, coachConversations };
 }
 
 /** Permanently deletes the account; profile, sessions and tokens cascade. */
@@ -224,9 +242,11 @@ export async function deleteAccount(userId: string, password: string): Promise<R
     return { ok: false, error: "Please fix the highlighted fields.", fields: { password: "Password is incorrect." } };
   }
   if (user.role === "admin") {
-    const admins = await db.select({ id: schema.users.id }).from(schema.users).where(eq(schema.users.role, "admin"));
+    const admins = await db.select({ id: schema.users.id }).from(schema.users).where(and(eq(schema.users.role, "admin"), eq(schema.users.status, "active")));
     if (admins.length <= 1) return { ok: false, error: "You are the only administrator. Promote another administrator before deleting this account." };
   }
   await db.delete(schema.users).where(eq(schema.users.id, userId));
+  // Stored messages are not linked to the account, so remove the ones addressed to it as well.
+  await db.delete(schema.emailOutbox).where(eq(schema.emailOutbox.toEmail, user.email));
   return { ok: true };
 }

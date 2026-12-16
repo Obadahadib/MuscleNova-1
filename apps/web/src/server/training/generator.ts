@@ -177,7 +177,7 @@ function estimateMinutes(exercises: DraftExercise[]): number {
 
 export function buildPlan(input: GeneratorInput, library: LibraryExercise[]): DraftPlan {
   const choice = chooseSplit(input);
-  const split = choice.split;
+  let split = choice.split;
   const warnings: string[] = choice.warning ? [choice.warning] : [];
   const reasons: string[] = [choice.reason];
 
@@ -193,6 +193,12 @@ export function buildPlan(input: GeneratorInput, library: LibraryExercise[]): Dr
   const level = LEVEL[input.experience];
   const allowed = (e: LibraryExercise) => input.equipment.length === 0 || e.equipmentSlug === "bodyweight" || input.equipment.includes(e.equipmentSlug);
   const pool = library.filter((e) => allowed(e) && LEVEL[e.difficulty] <= level && !input.avoided.includes(e.slug));
+  // Without anything to pull on there are no rows or pull-downs, so upper-body or pulling days would be almost empty.
+  // When the split was left to the generator, whole-body sessions make far better use of the few exercises available.
+  if (input.split === "auto" && split !== "full_body" && !pool.some((e) => e.movementPattern === "vertical_pull" || e.movementPattern === "horizontal_pull")) {
+    split = "full_body";
+    reasons[0] = `With the equipment you have there are no pulling exercises to build separate upper-body days around, so each of your ${input.days} sessions covers the whole body instead.`;
+  }
   const perSession = exercisesPerSession(input.sessionMinutes, input.goal);
   const dose = DOSE[input.goal];
   const usedThisWeek = new Map<string, number>();
@@ -257,7 +263,9 @@ export function buildPlan(input: GeneratorInput, library: LibraryExercise[]): Dr
   if (input.avoided.length) reasons.push("Exercises you asked to avoid were left out.");
   if (input.hasLimitations) warnings.push("You mentioned a training limitation. The generator cannot assess it and did not change the plan because of it. Replace or remove any exercise that is not right for you, and ask a qualified healthcare professional if you are unsure.");
   if (missing.size) warnings.push(`The library has no suitable exercise for ${[...missing].join(", ")} with your equipment and experience level, so those places were left empty. You can add exercises yourself.`);
-  if (days.some((d) => d.exercises.length < 3)) warnings.push("Some days have very few exercises because of the equipment available. Consider adding equipment or choosing a different split.");
+  if (days.some((d) => d.exercises.length < 3)) warnings.push("Some days have very few exercises, because few exercises in the library fit your equipment, experience level and the exercises you asked to avoid. Add exercises yourself, or change your answers and create a new plan.");
+  const longest = Math.max(0, ...days.map((d) => estimateMinutes(d.exercises)));
+  if (longest > input.sessionMinutes * 1.1) warnings.push(`The longest session is estimated at about ${Math.round(longest / 5) * 5} minutes, which is more than the ${input.sessionMinutes} minutes you asked for. A session is never cut below three exercises; shorten the rest periods or remove an exercise if you need to.`);
 
   return { name: `${SPLIT_LABELS[split]} · ${input.days} ${input.days === 1 ? "day" : "days"}`, split, days, explanation: { reasons, progression: progressionAdvice(input.goal), weeklySets, warnings } };
 }

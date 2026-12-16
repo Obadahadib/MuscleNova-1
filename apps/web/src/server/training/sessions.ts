@@ -204,12 +204,12 @@ export async function openSessions(userId: string) {
   return db.select({ id: sessions.id, name: sessions.name, startedAt: sessions.startedAt, planDayId: sessions.planDayId }).from(sessions).where(and(eq(sessions.userId, userId), isNull(sessions.completedAt))).orderBy(desc(sessions.startedAt));
 }
 
-/** Plan days completed since Monday, used to tick off the weekly schedule. */
+/** Distinct plan days completed since Monday (across every plan), used to tick off the weekly schedule. */
 export async function completedDayIdsThisWeek(userId: string, monday: string): Promise<string[]> {
   const db = await getDb();
   const rows = await db
     .select({ planDayId: sessions.planDayId })
     .from(sessions)
     .where(and(eq(sessions.userId, userId), isNotNull(sessions.completedAt), isNotNull(sessions.planDayId), sql`${sessions.startedAt} >= ${monday}::date`));
-  return rows.map((r) => r.planDayId!).filter(Boolean);
+  return [...new Set(rows.map((r) => r.planDayId!).filter(Boolean))];
 }

@@ -116,6 +116,29 @@ describe("generator rules", () => {
     for (const day of plan.days) for (const e of day.exercises) expect(level.get(e.exerciseId)).toBe("beginner");
   });
 
+  it("gives a member with no equipment a usable plan on every day", async () => {
+    const lib = await library();
+    for (const experience of ["beginner", "intermediate"] as const) {
+      for (const days of [3, 4]) {
+        const plan = buildPlan({ ...base, experience, days, equipment: ["bodyweight"] }, lib);
+        for (const day of plan.days) expect(day.exercises.length, `${experience} ${days} ${day.name}`).toBeGreaterThanOrEqual(2);
+      }
+    }
+  });
+
+  it("gives beginners a hip exercise in a full gym", async () => {
+    const lib = await library();
+    const plan = buildPlan({ ...base, experience: "beginner", days: 3 }, lib);
+    expect(plan.explanation.warnings.join(" ")).not.toContain("hip hinge");
+  });
+
+  it("says so when a session cannot fit the time asked for", async () => {
+    const lib = await library();
+    const plan = buildPlan({ ...base, experience: "advanced", goal: "strength", sessionMinutes: 30 }, lib);
+    expect(plan.explanation.warnings.join(" ")).toContain("more than the 30 minutes");
+    expect(buildPlan(base, lib).explanation.warnings.join(" ")).not.toContain("more than the");
+  });
+
   it("respects equipment, avoided and preferred exercises", async () => {
     const lib = await library();
     const equipmentOf = new Map(lib.map((e) => [e.id, e.equipmentSlug]));

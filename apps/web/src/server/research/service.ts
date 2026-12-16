@@ -126,7 +126,7 @@ export async function exportResearchData(userId: string) {
     .select({ title: articles.title, doi: articles.doi, slug: articles.slug, bookmarkedAt: bookmarks.createdAt })
     .from(bookmarks)
     .innerJoin(articles, eq(articles.id, bookmarks.articleId))
-    .where(eq(bookmarks.userId, userId))
+    .where(and(eq(bookmarks.userId, userId), eq(articles.status, "published")))
     .orderBy(desc(bookmarks.createdAt));
   return { bookmarks: rows };
 }

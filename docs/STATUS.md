@@ -1,10 +1,10 @@
 # MuscleNova status report
 
-Last updated: 16 December 2026 — end of Phase 5 (science and anatomy).
+Last updated: 16 December 2026 — end of Phase 5 (science and anatomy), after a full review of the project on 17 December 2026.
 
 ## A. Implemented and tested
 
-Covered by automated tests (`npm test`, 157 tests) and checked by hand in a browser on desktop and phone widths, except where section E says otherwise.
+Covered by automated tests (`npm test`, 161 tests) and checked by hand in a browser on desktop and phone widths, except where section E says otherwise.
 
 ### Phase 1 — Foundation
 
@@ -23,7 +23,7 @@ Covered by automated tests (`npm test`, 157 tests) and checked by hand in a brow
 
 - **Five primary muscle categories** (Arms, Shoulders, Chest, Back, Legs). The database itself refuses a sixth.
 - **43 muscles** with location, function, origin and insertion where appropriate, main movements, training notes and common mistakes. Subdivisions (for example the four quadriceps muscles) sit under their group.
-- **43 exercises**, each with description, starting position, step-by-step execution, breathing, primary and secondary muscles, equipment, difficulty, type, movement pattern, compound/isolation, training goals, suggested sets, reps and rest, common mistakes, safety points, easier and harder variations, and alternatives.
+- **50 exercises** (seven need no equipment at all), each with description, starting position, step-by-step execution, breathing, primary and secondary muscles, equipment, difficulty, type, movement pattern, compound/isolation, training goals, suggested sets, reps and rest, common mistakes, safety points, easier and harder variations, and alternatives.
 - **Exercise library**: search by name, and filter by category, specific muscle (a group includes its subdivisions), equipment, machine/free weights/bodyweight, difficulty, compound/isolation, exercise type and training goal.
 - **Favorites** and **recently viewed**, private to each user.
 - **Comparison** of two to four exercises side by side, with differing rows highlighted.
@@ -112,6 +112,22 @@ The mobile app (`apps/mobile`) and the `ai/` folder are placeholders. The `anato
 
 ## E. Known limitations
 
+Found by the project review on 17 December 2026 and not fixed:
+
+- **No email is delivered.** Password-reset and confirmation links are only stored for the administrator (Admin → Mail). A member who forgets their password cannot recover the account alone; the screens now say so. This also means any administrator can read a reset link and take over an account. Connect an email provider and hide link contents from the outbox before public launch.
+- **Sign-in limits behind a proxy.** Limits per network address rely on a header a client can forge unless the hosting proxy overwrites it. Each account now also has its own limit (20 attempts per 15 minutes) that cannot be bypassed this way. Registration and password-reset limits are still per address only.
+- **No equipment at all** gives a real but limited plan: there are no pulling or biceps exercises without something to pull on, and the plan says so.
+- **Home plans for people with partial equipment** can still have short days; the plan warns when this happens.
+- **Coach hand-over is word-based.** Everyday words such as "back", "row" or "fly" count as muscle terms, so a question like "when should I come back?" can be passed to the Back Coach by mistake.
+- **Live AI has still never been run.** The review fixed three cost-control faults in the switched-off live path (history setting of 0 sent everything; the daily limit could be reset by deleting conversations; refused answers were recorded as free). They are covered by tests but not by a real call.
+- **Unpublishing content that members already use.** A recipe or exercise an administrator unpublishes stays in members' plans but can no longer be opened or re-selected cleanly. Deleting an exercise removes it from members' saved plans; the delete screen now says so.
+- **Registration tells a visitor whether an email is already registered**, and success or error banners take their text from the page address, so a crafted link can show a misleading banner (text only, no code can run).
+- **Account deletion** removes the account, its records and stored messages addressed to it; the administrator audit trail keeps the email address of accounts an administrator acted on.
+- **Diary portion changes** rescale the rounded figures stored when the food was logged, so correcting a very small portion to a large one can be a few percent off.
+- **Admin pages were not clicked through in a browser** in this review either (no administrator sign-in was available to the reviewer). They are covered by automated tests, a code review, and the production build.
+
+Already known:
+
 - **Research summaries are not expert-reviewed.** The summaries, key findings, limitations and practical implications were drafted with AI assistance from the published abstracts only, not from the full papers. Every article page says so. A qualified person should review them before public launch; the admin area can then mark each one as reviewed.
 - **The library is a starter set.** 24 studies cannot represent a field. Chest and shoulders have no study of their own, so those muscle pages show general muscle-growth research and say so. There is no single observational study and no expert article yet. Article details were fetched once and do not update themselves (corrections or retractions would not appear).
 - **Supplement entries** rest only on the studies in the library and were also drafted with AI assistance, without review by a dietitian or doctor.
@@ -119,11 +135,11 @@ The mobile app (`apps/mobile`) and the `ai/` folder are placeholders. The `anato
 - **3D checks.** Checked by hand in one desktop browser engine at desktop and phone widths with mouse input. Real touch gestures (pinch, two-finger pan), other browsers and low-powered phones were not tested. Without WebGL the page shows a message and the list still works; that path was not exercised in a browser.
 - **Admin → Research was not checked in a browser.** Its rules are covered by automated tests and the pages compile in the production build, but nobody has clicked through them yet.
 - **Research search** matches words in titles, summaries, authors, journals and tags. It does not understand synonyms.
-- **The workout generator is a rule set, not a coach.** It picks from 43 exercises using slot templates per split. It does not adapt week to week from logged results, and it does not interpret the free-text limitations note; it only shows a reminder. The rules were written with AI assistance from widely used programming conventions and have not been reviewed by a qualified coach.
+- **The workout generator is a rule set, not a coach.** It picks from 50 exercises using slot templates per split. It does not adapt week to week from logged results, and it does not interpret the free-text limitations note; it only shows a reminder. The rules were written with AI assistance from widely used programming conventions and have not been reviewed by a qualified coach.
 - **Nutrition figures are estimates.** Energy equations can be off by several hundred calories for an individual. The protein, fat, fibre and water rules are common general guidelines, not individual advice, and carry no citations yet.
 - **Food data.** Values are per 100 g and the default portion is 100 g for USDA foods, because the source list has no household servings. A nutrient the source does not report is shown as "not reported" and counted as zero. Cooked pasta and quinoa are not in the list yet (the free USDA key hit its hourly limit while fetching). The data was retrieved once on 16 December 2026 and does not update itself.
 - **Recipes** were written with AI assistance and have not been cooked and tested. Nutrition is calculated from raw ingredient weights. Diet and allergen tags were set by hand and cover nine common allergens only; the pages tell members to check labels.
-- **Meal plans** rotate through the recipe collection, so a week repeats dishes, and daily totals land near the target rather than on it (typically within about 10%).
+- **Meal plans** rotate through the recipe collection, so a week repeats dishes, and daily totals land near the target rather than on it (within about 10 to 15%; a one-day plan checked by hand came out 12% over).
 - **Dates** for workouts, the diary and "today" use UTC, so close to midnight the day can differ from the member's local date.
 - **Streak** counts consecutive weeks with at least one completed workout, not days.
 - **Training volume** counts weight × repetitions, so bodyweight sets logged without a weight add nothing to it.

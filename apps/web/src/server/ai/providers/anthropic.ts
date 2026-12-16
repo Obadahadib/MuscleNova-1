@@ -30,19 +30,15 @@ export const anthropicProvider: CoachProvider = {
         system: [{ type: "text", text: req.system, cache_control: { type: "ephemeral" } }],
         messages: [...req.history.map((t) => ({ role: t.role, content: t.content })), { role: "user" as const, content: req.contextualQuestion }],
       });
-      if (response.stop_reason === "refusal") throw new ProviderError("refusal", "The model declined to answer this question.");
+      const usage = response.usage;
+      const billed = { model: response.model, inputTokens: usage.input_tokens + (usage.cache_creation_input_tokens ?? 0) + (usage.cache_read_input_tokens ?? 0), outputTokens: usage.output_tokens };
+      if (response.stop_reason === "refusal") throw new ProviderError("refusal", "The model declined to answer this question.", billed);
       const text = response.content
         .flatMap((block) => (block.type === "text" ? [block.text] : []))
         .join("\n")
         .trim();
-      if (!text) throw new ProviderError("empty", `The model returned no text (stop reason: ${response.stop_reason ?? "unknown"}).`);
-      const usage = response.usage;
-      return {
-        text,
-        model: response.model,
-        inputTokens: usage.input_tokens + (usage.cache_creation_input_tokens ?? 0) + (usage.cache_read_input_tokens ?? 0),
-        outputTokens: usage.output_tokens,
-      };
+      if (!text) throw new ProviderError("empty", `The model returned no text (stop reason: ${response.stop_reason ?? "unknown"}).`, billed);
+      return { text, ...billed };
     } catch (error) {
       if (error instanceof ProviderError) throw error;
       if (error instanceof Anthropic.AuthenticationError || error instanceof Anthropic.PermissionDeniedError) throw new ProviderError("auth", "The provider rejected the API key.");

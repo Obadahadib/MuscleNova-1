@@ -35,20 +35,27 @@ export async function saveMeasurement(userId: string, input: unknown): Promise<R
   const db = await getDb();
   const { measuredOn, ...values } = parsed.data;
   await db.insert(measurements).values({ userId, measuredOn, ...values }).onConflictDoUpdate({ target: [measurements.userId, measurements.measuredOn], set: Object.fromEntries(Object.entries(values).filter(([, v]) => v !== null)) });
-  // Keep the profile weight in step with the newest weigh-in, because the nutrition estimates use it.
-  const [latest] = await db.select({ weightKg: measurements.weightKg }).from(measurements).where(and(eq(measurements.userId, userId), isNotNull(measurements.weightKg))).orderBy(desc(measurements.measuredOn)).limit(1);
-  if (latest?.weightKg) {
-    const set = { weightKg: String(latest.weightKg), updatedAt: new Date() };
-    await db.insert(schema.profiles).values({ userId, ...set }).onConflictDoUpdate({ target: schema.profiles.userId, set });
-  }
+  await syncProfileWeight(userId);
   return { ok: true };
+}
+
+/** Keeps the profile weight in step with the newest weigh-in, because the nutrition estimates use it. */
+async function syncProfileWeight(userId: string): Promise<void> {
+  const db = await getDb();
+  const [latest] = await db.select({ weightKg: measurements.weightKg }).from(measurements).where(and(eq(measurements.userId, userId), isNotNull(measurements.weightKg))).orderBy(desc(measurements.measuredOn)).limit(1);
+  if (!latest?.weightKg) return;
+  const set = { weightKg: String(latest.weightKg), updatedAt: new Date() };
+  await db.insert(schema.profiles).values({ userId, ...set }).onConflictDoUpdate({ target: schema.profiles.userId, set });
 }
 
 export async function deleteMeasurement(userId: string, id: string): Promise<Result> {
   if (!z.uuid().safeParse(id).success) return { ok: false, error: "This entry no longer exists." };
   const db = await getDb();
   const removed = await db.delete(measurements).where(and(eq(measurements.id, id), eq(measurements.userId, userId))).returning({ id: measurements.id });
-  return removed.length ? { ok: true } : { ok: false, error: "This entry no longer exists." };
+  if (!removed.length) return { ok: false, error: "This entry no longer exists." };
+  // A mistyped weigh-in must not keep driving the nutrition targets after it is deleted.
+  await syncProfileWeight(userId);
+  return { ok: true };
 }
 
 export async function listMeasurements(userId: string, limit = 200) {

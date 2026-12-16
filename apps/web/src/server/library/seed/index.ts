@@ -8,6 +8,7 @@ import { eq } from "drizzle-orm";
 import type { Db } from "../../db/client";
 import * as schema from "../../db/schema";
 import type { SeedCategory, SeedEquipment, SeedExercise } from "../taxonomy";
+import { seedExercisesBodyweight } from "./exercises-bodyweight";
 import { seedExercisesLower } from "./exercises-lower";
 import { seedExercisesUpper } from "./exercises-upper";
 import { seedMuscles } from "./muscles";
@@ -33,7 +34,7 @@ export const seedEquipment: SeedEquipment[] = [
   { slug: "resistance-band", name: "Resistance band", kind: "band" },
 ];
 
-export const seedExercises: SeedExercise[] = [...seedExercisesUpper, ...seedExercisesLower];
+export const seedExercises: SeedExercise[] = [...seedExercisesUpper, ...seedExercisesLower, ...seedExercisesBodyweight];
 
 export async function seedLibrary(db: Db): Promise<{ muscles: number; exercises: number }> {
   await db

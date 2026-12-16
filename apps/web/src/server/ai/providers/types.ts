@@ -24,6 +24,8 @@ export class ProviderError extends Error {
   constructor(
     public code: "auth" | "rate_limit" | "bad_request" | "connection" | "refusal" | "empty" | "api",
     message: string,
+    /** Set when the provider answered (and billed) before the reply was rejected. */
+    public usage?: { model: string; inputTokens: number; outputTokens: number },
   ) {
     super(message);
   }

@@ -11,7 +11,7 @@ export default async function AdminSettingsPage() {
   const settings = await getSettings();
   return (
     <>
-      <PageHeader title="Platform settings" description="General settings. More groups (AI, integrations, notifications) are added as those features are built." />
+      <PageHeader title="Platform settings" description="General settings. AI settings are under AI coaches." />
       <Card>
         <SettingsForm values={settings} />
       </Card>

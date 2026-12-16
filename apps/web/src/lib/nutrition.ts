@@ -100,10 +100,16 @@ export function estimateTargets(input: TargetInput): Targets {
   }
 
   const proteinPerKg = goal === "lose" ? 2.0 : goal === "gain" ? 1.8 : 1.6;
-  const proteinG = proteinPerKg * input.weightKg;
-  const fatG = Math.max((kcal * 0.25) / 9, 0.6 * input.weightKg);
+  // At a high body weight, grams per kg overshoots: cap protein at 35% of calories so the three macronutrients still add up.
+  const proteinCap = (kcal * 0.35) / 4;
+  const proteinG = Math.min(proteinPerKg * input.weightKg, proteinCap);
+  const fatG = Math.min(Math.max((kcal * 0.25) / 9, 0.6 * input.weightKg), (kcal * 0.4) / 9);
   const carbsG = Math.max(0, (kcal - proteinG * 4 - fatG * 9) / 4);
-  notes.push(`Protein is set at ${proteinPerKg} g per kg of body weight, fat at about a quarter of calories, and carbohydrate makes up the rest.`);
+  notes.push(
+    proteinG < proteinPerKg * input.weightKg
+      ? `Protein would be ${proteinPerKg} g per kg of body weight, but at your weight that is more than a balanced diet at this calorie level allows, so it is limited to 35% of calories. Fat is about a quarter of calories and carbohydrate makes up the rest.`
+      : `Protein is set at ${proteinPerKg} g per kg of body weight, fat at about a quarter of calories, and carbohydrate makes up the rest.`,
+  );
 
   return {
     restingKcal: Math.round(resting),

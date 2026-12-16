@@ -35,7 +35,7 @@ export default async function EditExercisePage({ params }: { params: Promise<{ i
 
       <Card className="mt-8 border-danger/30">
         <CardTitle className="text-danger">Delete exercise</CardTitle>
-        <p className="mb-4 mt-1 text-sm text-navy-soft">This permanently removes the exercise, along with users&apos; favorites and viewing history for it. It cannot be undone.</p>
+        <p className="mb-4 mt-1 text-sm text-navy-soft">This permanently removes the exercise, along with members&apos; favorites and viewing history for it, its place in any saved workout plan, and its links to research articles. It cannot be undone.</p>
         <form action={deleteExerciseAction} className="flex flex-wrap items-center gap-4">
           <input type="hidden" name="id" value={values.id!} />
           <label className="flex items-center gap-2 text-sm text-navy">

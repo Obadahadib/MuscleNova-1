@@ -238,8 +238,12 @@ export default function AnatomyCanvas({ selected, tinted, names, command, focusN
       if (slug) latest.current.onSelect(slug);
     }
     function onLost(event: Event) {
+      // The browser can take the graphics context away for a moment (a backgrounded tab, a driver reset).
+      // Allow it to come back and draw again, rather than telling the member 3D is unsupported.
       event.preventDefault();
-      latest.current.onUnavailable();
+    }
+    function onRestored() {
+      render();
     }
     const el = renderer.domElement;
     el.style.cursor = "grab";
@@ -248,6 +252,7 @@ export default function AnatomyCanvas({ selected, tinted, names, command, focusN
     el.addEventListener("pointerdown", onDown);
     el.addEventListener("pointerup", onUp);
     el.addEventListener("webglcontextlost", onLost);
+    el.addEventListener("webglcontextrestored", onRestored);
 
     handle.current = { meshes, render, moveTo, camera, controls };
     resize();
@@ -261,6 +266,7 @@ export default function AnatomyCanvas({ selected, tinted, names, command, focusN
       el.removeEventListener("pointerdown", onDown);
       el.removeEventListener("pointerup", onUp);
       el.removeEventListener("webglcontextlost", onLost);
+      el.removeEventListener("webglcontextrestored", onRestored);
       el.removeEventListener("wheel", onWheel);
       controls.dispose();
       sphere.dispose();

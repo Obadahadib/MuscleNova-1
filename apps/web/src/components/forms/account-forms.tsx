@@ -53,7 +53,7 @@ export function ProfileForm({ values }: { values: ProfileValues }) {
           error={f?.trainingDaysPerWeek}
         />
       </div>
-      <TextAreaField label="About you (optional)" name="bio" maxLength={500} defaultValue={values.bio} error={f?.bio} hint="Up to 500 characters. Only you and your trainer can see this." />
+      <TextAreaField label="About you (optional)" name="bio" maxLength={500} defaultValue={values.bio} error={f?.bio} hint="Up to 500 characters. Only you can see this." />
       <SubmitButton pending={pending} pendingLabel="Saving…">Save profile</SubmitButton>
     </form>
   );

@@ -86,7 +86,20 @@ export async function messagesToday(userId: string, now = new Date()): Promise<n
     .from(schema.coachMessages)
     .innerJoin(schema.coachConversations, eq(schema.coachConversations.id, schema.coachMessages.conversationId))
     .where(and(eq(schema.coachConversations.userId, userId), eq(schema.coachMessages.role, "user"), gte(schema.coachMessages.createdAt, startOfDay(now))));
-  return row.n;
+  // Replies are also counted from the usage log, which is kept when a conversation is deleted,
+  // so deleting conversations cannot reset the daily limit.
+  const [usage] = await db
+    .select({ n: count() })
+    .from(schema.aiUsage)
+    .where(and(eq(schema.aiUsage.userId, userId), eq(schema.aiUsage.status, "ok"), gte(schema.aiUsage.createdAt, startOfDay(now))));
+  return Math.max(row.n, usage.n);
+}
+
+/** The last `turns` messages, never starting with a coach reply (providers expect the member's turn first). */
+export function recentHistory<T extends { role: string }>(messages: T[], turns: number): T[] {
+  const recent = turns > 0 ? messages.slice(-turns) : [];
+  const firstUser = recent.findIndex((m) => m.role === "user");
+  return firstUser < 0 ? [] : recent.slice(firstUser);
 }
 
 type Reply = { source: "demo" | "live" | "safety" | "routing"; content: string; meta: CoachMessageMeta };
@@ -107,7 +120,7 @@ export async function sendMessage(user: SafeUser, coachSlug: string, conversatio
 
   let conversation = conversationId ? await getConversation(user.id, conversationId) : null;
   if (conversationId && (!conversation || conversation.coachSlug !== coach.slug)) return { ok: false, error: "That conversation could not be found." };
-  const history: ChatTurn[] = (conversation?.messages ?? []).slice(-settings.historyTurns).map((m) => ({ role: m.role, content: m.content }));
+  const history: ChatTurn[] = recentHistory(conversation?.messages ?? [], settings.historyTurns).map((m) => ({ role: m.role, content: m.content }));
   if (!conversation) {
     const [created] = await db.insert(schema.coachConversations).values({ userId: user.id, coachSlug: coach.slug, title: question.length > 60 ? question.slice(0, 57).trimEnd() + "…" : question }).returning();
     conversation = { ...created, messages: [] };
@@ -172,7 +185,9 @@ async function answer(user: SafeUser, coach: Coach, question: string, history: C
       return { source: "live", content: out.text, meta: {} };
     } catch (error) {
       const failure = error instanceof ProviderError ? error : new ProviderError("api", "Unexpected error.");
-      await log({ provider: live.id, model: coach.model, status: "error", errorCode: failure.code, errorMessage: failure.message, latencyMs: Date.now() - started });
+      // A refusal or an empty answer is still billed by the provider, so its tokens count towards the budget.
+      const used = failure.usage;
+      await log({ provider: live.id, model: used?.model ?? coach.model, status: "error", errorCode: failure.code, errorMessage: failure.message, latencyMs: Date.now() - started, ...(used ? { inputTokens: used.inputTokens, outputTokens: used.outputTokens, costMicroUsd: estimateCostMicroUsd(used.model, used.inputTokens, used.outputTokens) } : {}) });
       notice = "The live AI coach could not answer just now, so this is a prepared demo response instead.";
     }
   }

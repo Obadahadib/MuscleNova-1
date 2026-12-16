@@ -83,7 +83,7 @@ export default async function DashboardPage({
       <div className="space-y-4">
         {sp.verification === "sent" ? (
           <Alert tone="success">
-            A new confirmation link has been sent to {user.email}.
+            A new confirmation link has been created for {user.email}. Email delivery is not connected yet, so it has not been sent to your inbox; the administrator can pass it on.
           </Alert>
         ) : null}
         {sp.verification === "limited" ? (
@@ -96,8 +96,7 @@ export default async function DashboardPage({
           <Alert tone="warn">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <span>
-                Please confirm your email address. We sent a link to{" "}
-                <strong>{user.email}</strong>.
+                Your email address <strong>{user.email}</strong> is not confirmed yet. Email delivery is not connected, so the confirmation link has to come from the administrator.
               </span>
               <form action={resendVerificationAction}>
                 <Button variant="secondary" size="sm">
@@ -177,7 +176,7 @@ export default async function DashboardPage({
           {plan ? (
             <div className="mt-5 border-t border-line pt-4">
               <p className="text-xs font-bold uppercase tracking-wide text-navy-soft">
-                This week · {doneIds.length} of {plan.days.length} done
+                This week · {plan.days.filter((d) => doneIds.includes(d.id)).length} of {plan.days.length} done
               </p>
               <ul className="mt-2 space-y-1.5 text-sm">
                 {plan.days.map((d) => {

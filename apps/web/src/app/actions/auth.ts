@@ -31,6 +31,9 @@ export async function loginAction(_prev: FormState, formData: FormData): Promise
   const byAccount = rateLimit(`login:${ip}:${email}`, 8, 15 * 60 * 1000);
   if (!byIp.ok) return tooMany(byIp.retryAfterSec);
   if (!byAccount.ok) return tooMany(byAccount.retryAfterSec);
+  // The address header can be forged, so each account also has a limit that does not depend on it.
+  const byEmail = rateLimit(`login-account:${email}`, 20, 15 * 60 * 1000);
+  if (!byEmail.ok) return tooMany(byEmail.retryAfterSec);
   const res = await authenticate({ email, password: formData.get("password") });
   if (!res.ok) return { error: res.error, fields: res.fields };
   await startSession(res.user.id);
@@ -46,7 +49,7 @@ export async function forgotPasswordAction(_prev: FormState, formData: FormData)
   const limit = rateLimit(`forgot:${await clientIp()}`, 5, 60 * 60 * 1000);
   if (!limit.ok) return tooMany(limit.retryAfterSec);
   await requestPasswordReset(String(formData.get("email") ?? ""));
-  return { success: "If an account exists for that address, a reset link has been sent." };
+  return { success: "If an account exists for that address, a reset link has been created. Email delivery is not connected yet, so it will not arrive in your inbox: ask the administrator for the link." };
 }
 
 export async function resetPasswordAction(_prev: FormState, formData: FormData): Promise<FormState> {

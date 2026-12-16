@@ -69,7 +69,7 @@ export default async function WorkoutsPage({ searchParams }: { searchParams: Pro
                 <div>
                   <CardTitle>This week: {active.name}</CardTitle>
                   <p className="mt-1 text-sm text-navy-soft">
-                    {doneIds.length} of {active.days.length} planned {active.days.length === 1 ? "workout" : "workouts"} completed since Monday.
+                    {active.days.filter((d) => doneIds.includes(d.id)).length} of {active.days.length} planned {active.days.length === 1 ? "workout" : "workouts"} completed since Monday.
                   </p>
                 </div>
                 <ButtonLink href={`/app/workouts/plans/${active.id}`} variant="secondary" size="sm">

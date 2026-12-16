@@ -10,6 +10,7 @@ import { MEALS, MEAL_LABELS } from "@/lib/nutrition";
 import { WEEKDAYS } from "@/lib/training";
 import { requireUser } from "@/server/auth/session";
 import { getMealPlan } from "@/server/nutrition/meal-plans";
+import { getNutritionProfile } from "@/server/nutrition/profile";
 import { listRecipes } from "@/server/nutrition/recipes";
 
 export const metadata: Metadata = { title: "Meal plan" };
@@ -19,9 +20,11 @@ const servingText = (n: number) => `${n} ${n === 1 ? "serving" : "servings"}`;
 
 export default async function MealPlanPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ notice?: string; error?: string }> }) {
   const user = await requireUser();
-  const [{ id }, sp, recipes] = await Promise.all([params, searchParams, listRecipes()]);
+  const [{ id }, sp, profile] = await Promise.all([params, searchParams, getNutritionProfile(user.id)]);
   const plan = await getMealPlan(user.id, id);
   if (!plan) notFound();
+  // Only offer dishes that fit the member's diet and leave out their allergens, as plan creation does.
+  const recipes = await listRecipes({ diet: profile?.diet ?? "none", excludeAllergens: profile?.allergens ?? [] });
   const dayName = (day: number) => (plan.days === 1 ? "The day" : WEEKDAYS[day]);
   const average = plan.dayList.reduce((n, d) => n + d.totals.kcal, 0) / plan.dayList.length;
 
@@ -61,6 +64,11 @@ export default async function MealPlanPage({ params, searchParams }: { params: P
                           <input type="hidden" name="itemId" value={i.id} />
                           <input type="hidden" name="day" value={d.day} />
                           <select name="recipeId" defaultValue={i.recipeId} aria-label="Recipe" className={smallInput}>
+                            {recipes.some((r) => r.id === i.recipeId) ? null : (
+                              <option value={i.recipeId}>
+                                {i.recipe.name} (current)
+                              </option>
+                            )}
                             {recipes.map((r) => (
                               <option key={r.id} value={r.id}>
                                 {r.name} ({Math.round(r.perServing.kcal)} kcal)
