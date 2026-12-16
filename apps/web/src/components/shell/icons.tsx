@@ -12,6 +12,8 @@ const paths = {
   tag: "M3 12V4h8l10 10-8 8z M7.5 8.5h.01",
   back: "M10 6 4 12l6 6M4 12h16",
   chat: "M4 5h16v11H9l-5 4z M8 9.5h8 M8 12.5h5",
+  calendar: "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M8 14h3",
+  bowl: "M3 11h18a9 9 0 0 1-18 0ZM9 7c0-2 2-2 2-4M14 7c0-2 2-2 2-4",
   spark: "M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18",
 } as const;
 

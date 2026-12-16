@@ -14,6 +14,7 @@ import {
   numeric,
   pgEnum,
   pgTable,
+  real,
   text,
   timestamp,
   uniqueIndex,
@@ -419,3 +420,304 @@ export const aiUsage = pgTable(
 export type Coach = typeof coaches.$inferSelect;
 export type CoachKnowledge = typeof coachKnowledge.$inferSelect;
 export type CoachMessage = typeof coachMessages.$inferSelect;
+
+/* ------------------------------------------------------------------ */
+/* Phase 4 — training and nutrition                                    */
+/* ------------------------------------------------------------------ */
+
+/** Answers from the onboarding questionnaire that are not already on the profile. */
+export const trainingProfiles = pgTable("training_profiles", {
+  userId: uuid("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  sessionMinutes: integer("session_minutes").notNull().default(60),
+  /** gym | home */
+  location: text("location").notNull().default("gym"),
+  /** Equipment slugs the member can use. */
+  equipment: jsonb("equipment").$type<string[]>().notNull().default(sql`'[]'::jsonb`),
+  preferredExercises: jsonb("preferred_exercises").$type<string[]>().notNull().default(sql`'[]'::jsonb`),
+  avoidedExercises: jsonb("avoided_exercises").$type<string[]>().notNull().default(sql`'[]'::jsonb`),
+  limitations: text("limitations").notNull().default(""),
+  /** auto | full_body | upper_lower | push_pull_legs | body_part | custom */
+  preferredSplit: text("preferred_split").notNull().default("auto"),
+  /** Category slugs to emphasise. */
+  priorities: jsonb("priorities").$type<string[]>().notNull().default(sql`'[]'::jsonb`),
+  onboardedAt: timestamp("onboarded_at", { withTimezone: true }),
+  updatedAt,
+});
+
+export type PlanExplanation = { reasons: string[]; progression: string[]; weeklySets: Record<string, number>; warnings: string[] };
+
+export const workoutPlans = pgTable(
+  "workout_plans",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    split: text("split").notNull(),
+    goal: trainingGoal("goal"),
+    /** generated | custom | copy */
+    source: text("source").notNull().default("generated"),
+    explanation: jsonb("explanation").$type<PlanExplanation | null>(),
+    isActive: boolean("is_active").notNull().default(false),
+    createdAt,
+    updatedAt,
+  },
+  (t) => [index("workout_plans_user_idx").on(t.userId)],
+);
+
+export const workoutPlanDays = pgTable(
+  "workout_plan_days",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    planId: uuid("plan_id")
+      .notNull()
+      .references(() => workoutPlans.id, { onDelete: "cascade" }),
+    position: integer("position").notNull(),
+    name: text("name").notNull(),
+    /** 0 = Monday … 6 = Sunday; null when the day is not tied to a weekday. */
+    weekday: integer("weekday"),
+  },
+  (t) => [index("workout_plan_days_plan_idx").on(t.planId)],
+);
+
+export const workoutPlanExercises = pgTable(
+  "workout_plan_exercises",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    dayId: uuid("day_id")
+      .notNull()
+      .references(() => workoutPlanDays.id, { onDelete: "cascade" }),
+    exerciseId: uuid("exercise_id")
+      .notNull()
+      .references(() => exercises.id, { onDelete: "cascade" }),
+    position: integer("position").notNull(),
+    sets: integer("sets").notNull(),
+    repsMin: integer("reps_min").notNull(),
+    repsMax: integer("reps_max").notNull(),
+    restSeconds: integer("rest_seconds").notNull(),
+  },
+  (t) => [index("workout_plan_exercises_day_idx").on(t.dayId)],
+);
+
+/** One training session. `completedAt` is null while it is in progress. */
+export const workoutSessions = pgTable(
+  "workout_sessions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    planId: uuid("plan_id").references(() => workoutPlans.id, { onDelete: "set null" }),
+    planDayId: uuid("plan_day_id").references(() => workoutPlanDays.id, { onDelete: "set null" }),
+    name: text("name").notNull(),
+    notes: text("notes").notNull().default(""),
+    startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),
+    completedAt: timestamp("completed_at", { withTimezone: true }),
+  },
+  (t) => [index("workout_sessions_user_time_idx").on(t.userId, t.startedAt)],
+);
+
+/** The exercises of a session, copied from the plan when it starts so later plan edits do not rewrite history. */
+export const workoutSessionExercises = pgTable(
+  "workout_session_exercises",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    sessionId: uuid("session_id")
+      .notNull()
+      .references(() => workoutSessions.id, { onDelete: "cascade" }),
+    exerciseId: uuid("exercise_id")
+      .notNull()
+      .references(() => exercises.id, { onDelete: "restrict" }),
+    position: integer("position").notNull(),
+    targetSets: integer("target_sets").notNull(),
+    repsMin: integer("reps_min").notNull(),
+    repsMax: integer("reps_max").notNull(),
+    restSeconds: integer("rest_seconds").notNull(),
+  },
+  (t) => [index("workout_session_exercises_session_idx").on(t.sessionId), index("workout_session_exercises_exercise_idx").on(t.exerciseId)],
+);
+
+export const workoutSets = pgTable(
+  "workout_sets",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    sessionExerciseId: uuid("session_exercise_id")
+      .notNull()
+      .references(() => workoutSessionExercises.id, { onDelete: "cascade" }),
+    setNumber: integer("set_number").notNull(),
+    /** 0 for bodyweight work. */
+    weightKg: real("weight_kg").notNull(),
+    reps: integer("reps").notNull(),
+    createdAt,
+  },
+  (t) => [index("workout_sets_session_exercise_idx").on(t.sessionExerciseId)],
+);
+
+export const bodyMeasurements = pgTable(
+  "body_measurements",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    measuredOn: date("measured_on").notNull(),
+    weightKg: real("weight_kg"),
+    waistCm: real("waist_cm"),
+    chestCm: real("chest_cm"),
+    hipsCm: real("hips_cm"),
+    armCm: real("arm_cm"),
+    thighCm: real("thigh_cm"),
+    createdAt,
+  },
+  (t) => [uniqueIndex("body_measurements_user_day_unique").on(t.userId, t.measuredOn)],
+);
+
+export const nutritionProfiles = pgTable("nutrition_profiles", {
+  userId: uuid("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  /** male | female | null (not given: the two estimates are averaged). Needed by the energy equation. */
+  sex: text("sex"),
+  /** sedentary | light | moderate | active | very_active */
+  activityLevel: text("activity_level").notNull().default("moderate"),
+  /** lose | maintain | gain */
+  goal: text("goal").notNull().default("maintain"),
+  /** none | vegetarian | vegan | pescatarian */
+  diet: text("diet").notNull().default("none"),
+  allergens: jsonb("allergens").$type<string[]>().notNull().default(sql`'[]'::jsonb`),
+  updatedAt,
+});
+
+export type FoodMicros = { calciumMg?: number; ironMg?: number; potassiumMg?: number; sodiumMg?: number; vitaminCMg?: number };
+
+/** Nutrient values are per 100 g. `ownerId` is set for a member's private custom food. */
+export const foods = pgTable(
+  "foods",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    name: text("name").notNull(),
+    /** usda | admin | custom */
+    source: text("source").notNull(),
+    /** For USDA foods: foundation | sr_legacy */
+    dataset: text("dataset"),
+    fdcId: integer("fdc_id"),
+    ownerId: uuid("owner_id").references(() => users.id, { onDelete: "cascade" }),
+    servingGrams: real("serving_grams").notNull().default(100),
+    servingLabel: text("serving_label").notNull().default("100 g"),
+    kcal: real("kcal").notNull(),
+    proteinG: real("protein_g"),
+    carbsG: real("carbs_g"),
+    fatG: real("fat_g"),
+    fiberG: real("fiber_g"),
+    micros: jsonb("micros").$type<FoodMicros>().notNull().default(sql`'{}'::jsonb`),
+    createdAt,
+  },
+  (t) => [uniqueIndex("foods_fdc_unique").on(t.fdcId), index("foods_owner_idx").on(t.ownerId), index("foods_name_idx").on(t.name)],
+);
+
+/** A logged food. Values are copied in, so the diary stays correct if the food is later edited or deleted. */
+export const foodLogEntries = pgTable(
+  "food_log_entries",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    loggedOn: date("logged_on").notNull(),
+    /** breakfast | lunch | dinner | snack */
+    meal: text("meal").notNull(),
+    foodId: uuid("food_id").references(() => foods.id, { onDelete: "set null" }),
+    foodName: text("food_name").notNull(),
+    grams: real("grams").notNull(),
+    kcal: real("kcal").notNull(),
+    proteinG: real("protein_g").notNull(),
+    carbsG: real("carbs_g").notNull(),
+    fatG: real("fat_g").notNull(),
+    fiberG: real("fiber_g").notNull(),
+    createdAt,
+  },
+  (t) => [index("food_log_user_day_idx").on(t.userId, t.loggedOn)],
+);
+
+export const recipes = pgTable(
+  "recipes",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    slug: text("slug").notNull(),
+    name: text("name").notNull(),
+    description: text("description").notNull(),
+    /** breakfast | lunch | dinner | snack */
+    mealType: text("meal_type").notNull(),
+    servings: integer("servings").notNull(),
+    prepMinutes: integer("prep_minutes").notNull(),
+    instructions: jsonb("instructions").$type<string[]>().notNull().default(sql`'[]'::jsonb`),
+    /** Diets the recipe suits: vegetarian, vegan, pescatarian. */
+    diets: jsonb("diets").$type<string[]>().notNull().default(sql`'[]'::jsonb`),
+    /** Common allergens it contains: milk, eggs, fish, shellfish, tree_nuts, peanuts, wheat, soy, sesame. */
+    allergens: jsonb("allergens").$type<string[]>().notNull().default(sql`'[]'::jsonb`),
+    status: contentStatus("status").notNull().default("published"),
+    createdAt,
+    updatedAt,
+  },
+  (t) => [uniqueIndex("recipes_slug_unique").on(t.slug)],
+);
+
+export const recipeIngredients = pgTable(
+  "recipe_ingredients",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    recipeId: uuid("recipe_id")
+      .notNull()
+      .references(() => recipes.id, { onDelete: "cascade" }),
+    foodId: uuid("food_id")
+      .notNull()
+      .references(() => foods.id, { onDelete: "restrict" }),
+    position: integer("position").notNull(),
+    grams: real("grams").notNull(),
+    /** Kitchen-friendly name and amount, e.g. "Rolled oats". */
+    label: text("label").notNull(),
+  },
+  (t) => [index("recipe_ingredients_recipe_idx").on(t.recipeId)],
+);
+
+export const mealPlans = pgTable(
+  "meal_plans",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    /** 1 (daily) or 7 (weekly) */
+    days: integer("days").notNull(),
+    targetKcal: integer("target_kcal"),
+    createdAt,
+  },
+  (t) => [index("meal_plans_user_idx").on(t.userId)],
+);
+
+export const mealPlanItems = pgTable(
+  "meal_plan_items",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    planId: uuid("plan_id")
+      .notNull()
+      .references(() => mealPlans.id, { onDelete: "cascade" }),
+    day: integer("day").notNull(),
+    meal: text("meal").notNull(),
+    recipeId: uuid("recipe_id")
+      .notNull()
+      .references(() => recipes.id, { onDelete: "cascade" }),
+    servings: real("servings").notNull().default(1),
+  },
+  (t) => [index("meal_plan_items_plan_idx").on(t.planId)],
+);
+
+export type TrainingProfile = typeof trainingProfiles.$inferSelect;
+export type WorkoutPlan = typeof workoutPlans.$inferSelect;
+export type NutritionProfile = typeof nutritionProfiles.$inferSelect;
+export type Food = typeof foods.$inferSelect;
+export type Recipe = typeof recipes.$inferSelect;

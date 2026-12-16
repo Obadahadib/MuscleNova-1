@@ -38,11 +38,27 @@ PostgreSQL. The schema is defined in TypeScript at `apps/web/src/server/db/schem
 | `coach_messages` | Messages, each marked with its source: user, demo, live, safety or routing |
 | `ai_usage` | One row per coach reply: provider, model, tokens, estimated cost, errors |
 
+## Tables (Phase 4)
+
+| Table | Purpose |
+|---|---|
+| `training_profiles` | Questionnaire answers that are not part of the basic profile: session length, location, equipment, preferences, limitations |
+| `workout_plans`, `workout_plan_days`, `workout_plan_exercises` | A member's plans: days, exercise order, sets, repetition range and rest. A plan stores the explanation of why it was generated |
+| `workout_sessions`, `workout_session_exercises`, `workout_sets` | Logged workouts: one row per set with weight and repetitions. An exercise that appears in a logged workout cannot be deleted from the library |
+| `body_measurements` | One row per member per day: weight and five measurements |
+| `nutrition_profiles` | Sex (optional), activity level, goal, dietary preference, allergens |
+| `foods` | Shared foods (USDA or added by an administrator) and members' private foods. Values are per 100 g. USDA rows keep their FoodData Central id |
+| `food_log_entries` | The diary. Each entry stores its own copy of the calories and macronutrients, so later edits to a food do not rewrite history |
+| `recipes`, `recipe_ingredients` | Recipes and their ingredients by weight; nutrition is calculated, not stored |
+| `meal_plans`, `meal_plan_items` | A member's meal plans: day, meal, recipe and servings |
+
+Every member-owned table is removed with the account.
+
 AI settings (master switch, budget, limits, safety rules) are stored in `system_settings` under keys starting with `ai.`. No API key is ever stored in the database.
 
 ## Starter content
 
-The muscles, equipment and exercises live in `apps/web/src/server/library/seed/`; the five coach configurations and their knowledge notes live in `apps/web/src/server/ai/seed.ts`. A new embedded database loads them automatically. `npm run db:seed` adds anything missing and never overwrites or deletes; note that it re-adds starter exercises you deleted in the admin area.
+The muscles, equipment and exercises live in `apps/web/src/server/library/seed/`; the five coach configurations and their knowledge notes live in `apps/web/src/server/ai/seed.ts`; the USDA foods and the recipes live in `apps/web/src/server/nutrition/seed/`. A new embedded database loads them automatically. `npm run db:seed` adds anything missing and never overwrites or deletes; note that it re-adds starter exercises you deleted in the admin area.
 
 ## Changing the schema
 

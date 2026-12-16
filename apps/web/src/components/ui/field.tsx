@@ -5,10 +5,10 @@ const control =
 
 type Wrap = { label: string; name: string; error?: string; hint?: ReactNode };
 
-function FieldWrap({ label, name, error, hint, children }: Wrap & { children: ReactNode }) {
+function FieldWrap({ label, name, error, hint, children, htmlFor }: Wrap & { children: ReactNode; htmlFor?: string }) {
   return (
     <div>
-      <label htmlFor={name} className="mb-1.5 block text-sm font-semibold text-navy">
+      <label htmlFor={htmlFor ?? name} className="mb-1.5 block text-sm font-semibold text-navy">
         {label}
       </label>
       {children}
@@ -25,7 +25,7 @@ function FieldWrap({ label, name, error, hint, children }: Wrap & { children: Re
 
 export function Field({ label, name, error, hint, className = "", ...props }: Wrap & ComponentProps<"input">) {
   return (
-    <FieldWrap label={label} name={name} error={error} hint={hint}>
+    <FieldWrap label={label} name={name} error={error} hint={hint} htmlFor={props.id}>
       <input
         id={name}
         name={name}

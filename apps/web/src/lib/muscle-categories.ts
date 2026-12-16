@@ -12,7 +12,7 @@ export const roadmap = [
   { name: "Accounts, profiles and admin foundation", phase: 1, done: true },
   { name: "Exercise library and muscle pages", phase: 2, done: true },
   { name: "Five specialist AI coaches (demo mode)", phase: 3, done: true },
-  { name: "Workout generator, tracking and nutrition", phase: 4, done: false },
+  { name: "Workout generator, tracking and nutrition", phase: 4, done: true },
   { name: "Research library and 3D anatomy", phase: 5, done: false },
   { name: "Personal trainer service", phase: 6, done: false },
   { name: "Achievements, levels and notifications", phase: 7, done: false },

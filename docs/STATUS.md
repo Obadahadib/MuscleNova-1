@@ -1,10 +1,10 @@
 # MuscleNova status report
 
-Last updated: 16 December 2026 — end of Phase 3 (AI coach architecture).
+Last updated: 16 December 2026 — end of Phase 4 (training and nutrition).
 
 ## A. Implemented and tested
 
-Covered by automated tests (`npm test`, 82 tests) and checked by hand in a browser on desktop and phone widths.
+Covered by automated tests (`npm test`, 128 tests) and checked by hand in a browser on desktop and phone widths.
 
 ### Phase 1 — Foundation
 
@@ -49,6 +49,24 @@ Covered by automated tests (`npm test`, 82 tests) and checked by hand in a brows
 - **Admin → AI coaches.** Switch each coach on or off; edit instructions, descriptions, avatars, provider and model; manage knowledge notes; set limits and safety rules; review usage and errors; master switch for live AI.
 - Coaches are linked from the dashboard and from every muscle page.
 
+### Phase 4 — Training and nutrition
+
+None of this uses an AI model. Plans, targets and meal plans are produced by fixed, documented rules, and the screens say so.
+
+- **Training questionnaire.** Age, height, weight, experience, main goal, training days, session length, gym or home, available equipment, preferred split, up to two priority muscle groups, exercises to include, exercises to avoid, and a free-text note on limitations.
+- **Workout generator.** Builds a weekly plan (Full Body, Upper/Lower, Push/Pull/Legs or Body-part) with training days, exercise order, sets, repetition ranges and rest. It only uses exercises that match the member's equipment and experience and leaves out avoided exercises. Every plan carries a "Why this plan" explanation, direct sets per muscle group, progression advice and any warnings, and states that it is a starting point, not a guarantee.
+- **Plan editing.** Rename, duplicate, delete, set as active; add, rename, reschedule and remove days; add, replace, reorder and remove exercises; change sets, repetitions and rest. Empty custom plans can be built by hand. Up to 20 plans per member.
+- **Workout logging.** Start a workout from a plan day or a free workout, record weight and repetitions per set, see the previous performance of each exercise, add or remove exercises on the day, add notes, finish, correct later, or delete.
+- **Progress.** Workouts this week against the plan, weekly streak, weekly and monthly charts of completed workouts and training volume, per-exercise performance chart, personal records, body weight chart, and body measurements (waist, chest, hips, upper arm, thigh). Every chart has a table view.
+- **Nutrition targets.** Daily calories, protein, carbohydrate, fat, fibre and water, estimated with the Mifflin-St Jeor equation and standard activity factors. The page shows how each figure was worked out and states that these are estimates, not a medical prescription. Members under 18 are never given a calorie deficit.
+- **Food database.** 381 foods from USDA FoodData Central (public domain), each keeping its USDA record number, with calories, protein, carbohydrate, fat, fibre and five micronutrients where the source reports them. Searchable, with the source shown for every food.
+- **Food diary.** Log foods by weight to breakfast, lunch, dinner or snacks on any date; change portions; remove entries; daily totals against targets; 14-day calorie history; recently logged foods; private custom foods (up to 200).
+- **Recipes.** 17 original recipes with ingredients by weight, preparation steps, servings, time, diet and allergen tags, and nutrition calculated from the ingredients. A recipe can be added to the diary in one step.
+- **Meal plans.** One-day or seven-day plans that respect the member's dietary preference and allergens and scale portions towards the calorie target; swap dishes, change servings, add and remove dishes; a combined shopping list. Up to 10 plans per member.
+- **Dashboard.** Today's or the next workout, this week's schedule and completion, streak, and today's calories and macronutrients.
+- **Privacy.** All training, measurement and nutrition records are private to the member and included in "Download my data". Settings has separate controls to delete all training records or all nutrition records.
+- **Admin → Nutrition.** Add, edit and delete shared foods; create, edit, publish, unpublish and delete recipes and their ingredients. Changes are written to the audit trail.
+
 ## B. Demo-mode features
 
 - **AI coaches.** All five run in demo mode. Replies are assembled by fixed rules from the MuscleNova library and the knowledge notes; **no AI model is involved**. Every reply is labelled "Demo response" and each coach page says so at the top. In this mode a coach can explain a muscle, give the technique for an exercise, compare exercises, recommend exercises and explain the topics covered by its notes. It cannot reason about a question the library does not cover, and it says so.
@@ -67,10 +85,13 @@ Covered by automated tests (`npm test`, 82 tests) and checked by hand in a brows
 | Exercise images and video | None. No demonstration media is shown, because no properly licensed media has been sourced. Media upload in the admin area is not built. |
 | Links from muscles and exercises to scientific articles | Waits for the research library (Phase 5) |
 | Coaches recommending research articles | Waits for the research library (Phase 5). Asked about research, a coach says the library is not built and invents nothing |
-| Coaches referring to the workout generator | Waits for Phase 4. Coaches say it is not available yet |
+| Progress photos | Not built. The Progress page says so. Private file storage is needed first |
+| Supplements section | Not built. It needs the research library (Phase 5) so that claims can be tied to sources |
+| Coaches using a member's plans, logs or diary | Not built. Coaches point to the Workouts page but do not read training or nutrition records |
+| Barcode scanning and branded food products | Not built. Members can add their own foods by hand |
+| Saved shopping-list ticks, printing or export of plans | Not built |
 | Streaming of live answers | Not built. A live answer appears when complete |
 | A second AI provider | Not built. The structure allows one to be added as a single file |
-| Phase 4 | Onboarding, workout generator and logging, progress tracking, nutrition, meal plans |
 | Phase 5 | Research library and CMS, interactive 3D anatomy |
 | Phase 6 | Trainer profile, clients, messaging, appointments (payments prepared, disabled) |
 | Phase 7 | Achievements, levels, notifications |
@@ -80,6 +101,16 @@ The mobile app (`apps/mobile`) and the `ai/` and `anatomy/` folders are placehol
 
 ## E. Known limitations
 
+- **The workout generator is a rule set, not a coach.** It picks from 43 exercises using slot templates per split. It does not adapt week to week from logged results, and it does not interpret the free-text limitations note; it only shows a reminder. The rules were written with AI assistance from widely used programming conventions and have not been reviewed by a qualified coach.
+- **Nutrition figures are estimates.** Energy equations can be off by several hundred calories for an individual. The protein, fat, fibre and water rules are common general guidelines, not individual advice, and carry no citations yet.
+- **Food data.** Values are per 100 g and the default portion is 100 g for USDA foods, because the source list has no household servings. A nutrient the source does not report is shown as "not reported" and counted as zero. Cooked pasta and quinoa are not in the list yet (the free USDA key hit its hourly limit while fetching). The data was retrieved once on 16 December 2026 and does not update itself.
+- **Recipes** were written with AI assistance and have not been cooked and tested. Nutrition is calculated from raw ingredient weights. Diet and allergen tags were set by hand and cover nine common allergens only; the pages tell members to check labels.
+- **Meal plans** rotate through the recipe collection, so a week repeats dishes, and daily totals land near the target rather than on it (typically within about 10%).
+- **Dates** for workouts, the diary and "today" use UTC, so close to midnight the day can differ from the member's local date.
+- **Streak** counts consecutive weeks with at least one completed workout, not days.
+- **Training volume** counts weight × repetitions, so bodyweight sets logged without a weight add nothing to it.
+- The charts were checked with only a few days of real entries; long histories are covered by automated tests of the numbers, not by eye.
+- Deleting training records keeps the questionnaire answers; deleting nutrition records keeps the nutrition profile. Deleting the account removes everything.
 - **Coach content review.** The 19 knowledge notes (progressive overload, hypertrophy, recovery, rotator cuff, pressing and pulling mechanics and so on) are general coaching guidance written with AI assistance, without citations, and have not been reviewed by a qualified professional. Review and edit them in Admin → AI coaches → Knowledge notes.
 - **Demo matching is simple.** It works on keywords and exercise names. Unusual phrasing can produce "I don't have a prepared answer", and the safety screen can be over-cautious: any mention of words such as "pain" or "hurts" triggers the referral reply.
 - **Avatars** are simple vector illustrations drawn in code. They are original but basic; commissioned artwork could replace them later.

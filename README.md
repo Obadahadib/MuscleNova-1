@@ -2,7 +2,7 @@
 
 A science-based fitness, bodybuilding and personal-training platform.
 
-MuscleNova is being built in eight phases. **Phases 1 (Foundation), 2 (anatomy and exercise library) and 3 (five AI coaches, in free demo mode) are complete.** See [docs/STATUS.md](docs/STATUS.md) for an honest list of what works today and what does not exist yet.
+MuscleNova is being built in eight phases. **Phases 1 (Foundation), 2 (anatomy and exercise library), 3 (five AI coaches, in free demo mode) and 4 (workout plans, logging, progress, nutrition and meal plans) are complete.** See [docs/STATUS.md](docs/STATUS.md) for an honest list of what works today and what does not exist yet.
 
 ## Quick start
 
@@ -28,7 +28,7 @@ The database is an embedded PostgreSQL that lives in `apps/web/.data/` and creat
 | `npm run build` then `npm start` | Production build and server |
 | `npm run db:generate` | Create a migration after changing the schema |
 | `npm run db:migrate` | Apply migrations (needed for a real PostgreSQL server) |
-| `npm run db:seed` | Add any missing starter content (muscles, equipment, exercises, coaches) |
+| `npm run db:seed` | Add any missing starter content (muscles, equipment, exercises, coaches, foods, recipes) |
 | `npm run admin:create` | Create or promote the administrator from `.env.local` |
 
 ## Repository layout
@@ -37,7 +37,7 @@ The database is an embedded PostgreSQL that lives in `apps/web/.data/` and creat
 apps/web/        Next.js application: public site, user area, admin area, server code
 apps/mobile/     Reserved for the future iOS/Android app (not started)
 database/        SQL migrations (generated from apps/web/src/server/db/schema.ts)
-ai/              Reserved for the five coach configurations (Phase 3)
+ai/              Notes on the coach configurations (the code is in apps/web/src/server/ai)
 anatomy/         Reserved for 3D anatomy assets (Phase 5)
 assets/          Branding
 docs/            Architecture, installation, database, deployment, paid services, status
@@ -52,6 +52,10 @@ docs/            Architecture, installation, database, deployment, paid services
 - [Deployment](docs/deployment/README.md)
 - [Paid services: what is off and how to turn it on later](docs/PAID-SERVICES.md)
 - [Activating the live AI coaches](docs/ai-activation/README.md)
+
+## Data sources
+
+Food composition data comes from USDA FoodData Central (Foundation Foods and SR Legacy), which is in the public domain. Each food keeps its USDA record number. See [docs/STATUS.md](docs/STATUS.md) for its limits.
 
 ## Cost
 

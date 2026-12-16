@@ -151,6 +151,8 @@ export async function saveExercise(actor: SafeUser, id: string | null, input: un
 export async function deleteExercise(actor: SafeUser, id: string): Promise<Result> {
   assertAdmin(actor);
   const db = await getDb();
+  const [logged] = await db.select({ id: schema.workoutSessionExercises.id }).from(schema.workoutSessionExercises).where(eq(schema.workoutSessionExercises.exerciseId, id)).limit(1);
+  if (logged) return { ok: false, error: "Members have logged workouts with this exercise, so it cannot be deleted. Move it to drafts instead." };
   const removed = await db.delete(exercises).where(eq(exercises.id, id)).returning({ slug: exercises.slug });
   if (removed.length === 0) return { ok: false, error: "This exercise no longer exists." };
   await db.insert(schema.auditLog).values({ actorId: actor.id, action: "exercise.delete", target: removed[0].slug });

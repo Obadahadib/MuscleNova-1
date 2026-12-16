@@ -69,7 +69,7 @@ export const demoProvider: CoachProvider = {
       body = [
         `Here are ${area} exercises from the MuscleNova library${targetNames.length ? ` for ${targetNames[0].toLowerCase()}` : ""}, chosen for your profile (${describeMember(member)}):`,
         list(picks.map((e) => `**${e.name}** — ${e.mechanics}, ${e.equipment.toLowerCase()}, targets ${e.primaryMuscle.toLowerCase()}. ${e.recommendedSets} sets of ${e.recommendedReps}.`)),
-        `Open any of them below for step-by-step technique. A full workout generator is planned for a later release of MuscleNova and is not available yet.`,
+        `Open any of them below for step-by-step technique. To turn exercises into a weekly plan, use the plan generator on the Workouts page. It builds plans by fixed rules from your questionnaire answers.`,
       ].join("\n\n");
       meta.exercises = picks.map((e) => ({ slug: e.slug, name: e.name }));
     } else if (knowledge.muscles.length > 0) {

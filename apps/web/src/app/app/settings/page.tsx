@@ -1,17 +1,21 @@
 import type { Metadata } from "next";
 import { ChangePasswordForm, DeleteAccountForm } from "@/components/forms/account-forms";
-import { buttonClass } from "@/components/ui/button";
+import { deleteTrackingDataAction } from "@/app/actions/training";
+import { Button, buttonClass } from "@/components/ui/button";
+import { Notices, checkbox } from "@/components/ui/notices";
 import { Card, CardTitle, PageHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/feedback";
 import { requireUser } from "@/server/auth/session";
 
 export const metadata: Metadata = { title: "Settings" };
 
-export default async function SettingsPage() {
+export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ notice?: string; error?: string }> }) {
   const user = await requireUser();
+  const sp = await searchParams;
   return (
     <>
       <PageHeader title="Account settings" description="Security, your data and privacy controls." />
+      <Notices notice={sp.notice} error={sp.error} />
       <div className="space-y-5">
         <Card>
           <CardTitle>Account</CardTitle>
@@ -39,11 +43,34 @@ export default async function SettingsPage() {
 
         <Card>
           <CardTitle>Your data</CardTitle>
-          <p className="mb-4 mt-1 text-sm text-navy-soft">Download a copy of everything MuscleNova stores about your account, as a JSON file.</p>
+          <p className="mb-4 mt-1 text-sm text-navy-soft">Download a copy of everything MuscleNova stores about you, including your workouts, measurements and food diary, as a JSON file.</p>
           {/* A plain anchor: this is a file download served by a route handler. */}
           <a href="/app/settings/export" download className={buttonClass({ variant: "secondary" })}>
             Download my data
           </a>
+        </Card>
+
+        <Card>
+          <CardTitle>Delete tracking records</CardTitle>
+          <p className="mb-4 mt-1 text-sm text-navy-soft">Remove one kind of record and keep your account. This cannot be undone, so download your data first if you may want it later.</p>
+          <div className="grid gap-5 sm:grid-cols-2">
+            {[
+              { what: "training", title: "Training records", text: "Delete all my workout plans, logged workouts and body measurements. Questionnaire answers are kept." },
+              { what: "nutrition", title: "Nutrition records", text: "Delete my whole food diary, my meal plans and my own foods. Nutrition profile settings are kept." },
+            ].map((d) => (
+              <form key={d.what} action={deleteTrackingDataAction} className="space-y-3 rounded-xl border border-line p-4">
+                <input type="hidden" name="what" value={d.what} />
+                <p className="text-sm font-bold text-navy">{d.title}</p>
+                <label className="flex items-start gap-2.5 text-sm text-navy">
+                  <input type="checkbox" name="confirm" className={`${checkbox} mt-0.5`} />
+                  {d.text}
+                </label>
+                <Button size="sm" variant="danger">
+                  Delete {d.title.toLowerCase()}
+                </Button>
+              </form>
+            ))}
+          </div>
         </Card>
 
         <Card className="border-danger/30">

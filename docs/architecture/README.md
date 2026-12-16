@@ -68,6 +68,32 @@ Everything is in `src/server/ai/`. A question passes through these steps in orde
 
 `prompt.ts` builds the model input: a stable system prompt per coach (cacheable), with profile and library content sent alongside the question. `admin.ts` holds the administrator controls. Activation steps are in [../ai-activation](../ai-activation/README.md).
 
+## Training module (Phase 4)
+
+In `src/server/training/`. No AI is involved.
+
+- `generator.ts` — a pure function from questionnaire answers and the exercise library to a draft plan. It chooses the split, takes slot templates for each day, fills each slot with the best-matching exercise the member can do, sets the dose from the goal, and writes the explanation. Being pure, it is tested without a database and always gives the same plan for the same input.
+- `profile.ts` — saves the questionnaire.
+- `plans.ts` — stores, edits, duplicates and activates plans.
+- `sessions.ts` — logged workouts and sets, with the previous performance of each exercise.
+- `progress.ts` — measurements, weekly and monthly summaries, streak, personal records, exercise history, export and deletion.
+
+Every function takes the member's id and checks ownership in its query; a member can never read or change another member's rows.
+
+## Nutrition module (Phase 4)
+
+In `src/server/nutrition/`, with the shared formulas in `src/lib/nutrition.ts`.
+
+- `src/lib/nutrition.ts` — `estimateTargets` (Mifflin-St Jeor, activity factors, goal adjustment, macronutrient split) and the macro arithmetic. Pure and unit-tested.
+- `foods.ts` — search across shared foods and the member's own; custom foods.
+- `log.ts` — the diary. Entries snapshot their nutrition values when logged.
+- `recipes.ts` — recipes with nutrition calculated from ingredients.
+- `meal-plans.ts` — `buildMealPlan` (pure) rotates suitable recipes and scales servings towards the calorie target; the rest stores and edits plans and builds the shopping list.
+- `admin.ts` — shared foods and recipes, administrator only, audited.
+- `seed/` — the USDA food list (`usda-foods.json`) and the starter recipes, added only where missing.
+
+Charts (`src/components/charts/charts.tsx`) are small hand-written SVG components: one colour, a hover value, keyboard focus and a table view. No chart library is used.
+
 ## Adding a feature (pattern for later phases)
 
 1. Add tables to `src/server/db/schema.ts`, run `npm run db:generate`.
@@ -80,6 +106,6 @@ Everything is in `src/server/ai/`. A question passes through these steps in orde
 | Integration | Where it plugs in | State |
 |---|---|---|
 | Email provider | `src/server/mail.ts` | Local outbox only |
-| AI provider | `src/server/ai/` (Phase 3), configs in `/ai` | Not built |
+| AI provider | `src/server/ai/providers/` | Demo provider active; Anthropic written and switched off |
 | Payments | Phase 6 | Not built |
 | Shared rate-limit store | `src/server/auth/rate-limit.ts` | In memory |
