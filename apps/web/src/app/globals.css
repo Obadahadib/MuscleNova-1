@@ -1,0 +1,65 @@
+@import "tailwindcss";
+
+/* MuscleNova design tokens — light, clean, "future fitness". */
+@theme {
+  --color-canvas: #f5f7fb;
+  --color-surface: #ffffff;
+  --color-mist: #edf1f7;
+  --color-line: #dbe2ec;
+  --color-navy: #0b1f3f;
+  --color-navy-soft: #45546e;
+  --color-electric: #1f5bff;
+  --color-electric-deep: #1746d1;
+  --color-electric-tint: #e8efff;
+  --color-neon: #3be38f;
+  --color-neon-tint: #e3fbee;
+  --color-neon-ink: #0b6b3c;
+  --color-danger: #c5302a;
+  --color-danger-tint: #fdecea;
+  --color-warn-tint: #fff5dc;
+  --color-warn-ink: #7a5300;
+
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-sora), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+
+  --shadow-card: 0 1px 2px rgb(11 31 63 / 0.04), 0 8px 24px -12px rgb(11 31 63 / 0.12);
+  --shadow-glow: 0 8px 24px -8px rgb(31 91 255 / 0.45);
+}
+
+html {
+  color-scheme: light;
+}
+
+body {
+  background: var(--color-canvas);
+  color: var(--color-navy);
+  font-family: var(--font-sans);
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-electric);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* Subtle technical grid used behind hero areas. */
+.nova-grid {
+  background-image:
+    linear-gradient(to right, rgb(11 31 63 / 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(11 31 63 / 0.045) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
